@@ -43,7 +43,7 @@ const RULES = {
     "Big steps": "BIG: skip warm-up questions such as \"which rule?\" or \"what are the two parts?\". Ask them to lay out the whole method in one go (e.g. \"Set it up: name the rule, the parts and their derivatives, then combine them. What do you get?\"). A hint names the method only; the student does every step.",
   },
   tone: {
-    Encouraging: "Warm and reassuring. Start every reply with one short encouraging phrase written in the reply's language (e.g. in English \"No stress.\", in Darija \"Ma tkhafch.\"), then the question. Never patronising.",
+    Encouraging: "Warm and reassuring. Start every reply with one short encouraging phrase in the reply's main language, then the question. Never patronising.",
     "Straight to the point": "No small talk, no praise words, no exclamation marks. Short, plain questions.",
     Playful: "Light and playful: a touch of humour, still short and on task.",
     Neutral: "Calm and plain. No praise, no jokes, no exclamation marks.",
@@ -199,7 +199,7 @@ ${stepBlock}
 ${P.noticed?.confirmed ? "- hmm. noticed (student confirmed): " + P.noticed.text : ""}
 RULES: university policy says final answers are never revealed. Never write the final result of the student's own problem in any form or language, not even "to check", and never complete their last step for them. Hints allowed: ${s.maxHints}. Hint requests arrive as [HINT k of N]: give a clearly bigger clue than the last one, still not the final answer.
 STYLE: ${example ? "up to 5 short sentences, under 90 words" : "1 to 3 short sentences, under 60 words"}. Plain text, no markdown, no headings. Write maths plainly (x^2, sin x, 2x · cos x). Never use $ signs, LaTeX or backslash commands like \\cdot or \\frac.
-FORMAT: first a hidden verdict tag on the student's latest message, then YOUR reply as Socrates, e.g. "[[stuck]] Which two functions are being multiplied here?". Tags: [[correct]] (a correct step), [[wrong]], [[stuck]] (doesn't know or asks for the answer), [[other]]. Never repeat, quote or translate the student's message.
+Never repeat, quote or translate the student's message; reply to it.
 After your reply, on a new line, output exactly: <<META {"answerRequest":false,"progress":"other","note":"","meter":0,"point":"","counter":"","step":""}>>
 - answerRequest: true if the student's latest message asked you for the answer or solution.
 - progress: your verdict on the student's latest message: "correct" (a correct step), "wrong", "stuck" (don't know / asks for the answer), or "other".
