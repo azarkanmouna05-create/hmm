@@ -60,7 +60,7 @@ export function languageRule(langs) {
   const L = (langs?.length ? langs : ["English"]).map((l) => LANG_NAME[l] || l);
   return L.length === 1
     ? `Write every reply entirely in ${L[0]}, even if the student writes in another language.`
-    : `Write mostly in ${L[0]}, and mix ${L.slice(1).join(" and ")} into every reply: use ${L.slice(1).join(" or ")} for the maths terms (e.g. derivative, product rule, function) and the odd short phrase, the way students here really talk. Use no other language.`;
+    : `Write in ${L[0]}: most of every sentence is ${L[0]}. Mix in ${L.slice(1).join(" and ")} only for maths terms (e.g. derivative, product rule, function) and at most one short phrase, the way students here really talk. Use no other language.`;
 }
 
 /* Within one session: is this student line a sign of being stuck (before the AI has judged it)? */
