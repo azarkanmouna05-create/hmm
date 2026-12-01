@@ -3,12 +3,6 @@
    Darija and Arabic wording should be reviewed by a native speaker; edit here, nowhere else. */
 export const ROWS = [
   // ── session labels (Dec 2026)
-  ["Class demo · presenter", "Démo de classe · présentation", "عرض الفصل · المقدِّم", "Démo dyal l-9ism · l-présentateur"],
-  ["Class demo · your own account, one tap", "Démo de classe · ton propre compte, en un geste", "عرض الفصل · حسابك الخاص بلمسة واحدة", "Démo dyal l-9ism · compte dyalek, b click wa7ed"],
-  ["Each demo button opens your own copy, only on this phone. Nothing you do changes anyone else’s.", "Chaque bouton de démo ouvre ta propre copie, seulement sur ce téléphone. Rien de ce que tu fais ne change celle des autres.", "كل زر عرض يفتح نسختك الخاصة على هذا الهاتف فقط. لا شيء تفعله يغيّر نسخ الآخرين.", "Kol bouton dyal démo kay7ell copie dyalek, ghir f had t-telephone. Walo mn li katdir ma kaybeddel dyal chi wa7ed akhor."],
-  ["↺ Start fresh on this phone", "↺ Repartir de zéro sur ce téléphone", "↺ ابدأ من جديد على هذا الهاتف", "↺ Bda mn jdid f had t-telephone"],
-  ["Done. Your next demo tap starts a brand-new account on this phone.", "C’est fait. Ton prochain appui ouvre un tout nouveau compte sur ce téléphone.", "تم. لمستك التالية تفتح حسابًا جديدًا على هذا الهاتف.", "Safi. L-click jay kay7ell compte jdid f had t-telephone."],
-  ["Couldn’t open your demo account. Try again in a moment.", "Impossible d’ouvrir ton compte de démo. Réessaie dans un instant.", "تعذّر فتح حساب العرض. حاول بعد لحظة.", "Ma qdernach n7ellou compte d-démo dyalek. 3awed mn ba3d chwiya."],
   ["Start the demo over? The demo student starts fresh with the Learning Snapshot, rules go back to default, sample data is refreshed. Real students are not affected.", "Recommencer la démo ? L’étudiant·e de démo repart de zéro avec le Learning Snapshot, les règles reviennent par défaut et les données d’exemple sont renouvelées. Les vrais étudiants ne sont pas touchés.", "إعادة العرض من البداية؟ يبدأ طالب العرض من جديد بلمحة التعلّم، وتعود القواعد إلى الافتراضي، وتُحدَّث البيانات النموذجية. الطلاب الحقيقيون لا يتأثرون.", "N3awdo d-démo mn l-bdya? T-talib dyal d-démo kaybda mn jdid b Learning Snapshot, l-9awa3id katrje3 l-asliya, w données mithal katjeddo. T-tolab l-7a9i9iyin ma kayt2essrouch."],
   ["Guides you with questions, never the answer", "Te guide par des questions, jamais la réponse", "يرشدك بالأسئلة، لا بالإجابة أبدًا", "Kaywejjhek b l-as2ila, 3emmro b l-jawab"],
   ["A confused student you teach", "Un élève perdu à qui tu expliques", "طالب حائر تُعلّمه", "Tilmid mtl7ef nta li kat3ellmo"],

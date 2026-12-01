@@ -24,6 +24,4 @@ echo "### apply 005_demo_story.sql (twice)"; q -v ON_ERROR_STOP=1 -f "$ROOT/005_
 echo "### test 50"; q -f "$HERE/50_demo_story.sql"
 echo "### apply 006_dashboard_data.sql (twice)"; q -v ON_ERROR_STOP=1 -f "$ROOT/006_dashboard_data.sql"; q -v ON_ERROR_STOP=1 -f "$ROOT/006_dashboard_data.sql"
 echo "### test 60"; q -f "$HERE/60_dashboard_data.sql"
-echo "### apply 007_fresh_demo_copies.sql (twice)"; q -v ON_ERROR_STOP=1 -f "$ROOT/007_fresh_demo_copies.sql"; q -v ON_ERROR_STOP=1 -f "$ROOT/007_fresh_demo_copies.sql"
-echo "### test 70"; q -f "$HERE/70_fresh_demo_copies.sql"
 su postgres -c "$B/pg_ctl -D $W/data stop -m fast" >/dev/null 2>&1
