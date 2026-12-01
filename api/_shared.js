@@ -5,7 +5,12 @@ import { DEFAULT_POLICY } from "../public/js/engine/engine.js";
 
 const BASE = process.env.AI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta/openai";
 // One model or a comma-separated fallback chain. On the free tier each model has its own quota.
-const MODELS = (process.env.AI_MODEL || "gemini-3.8-flash,gemini-3.7-flash,gemini-3.5-flash-lite,gemini-flash-lite-latest,gemma-4-31b-it")
+// Free tier: every model has its OWN per-minute and daily quota, so a longer chain = more free capacity for a
+// busy class. A full model answers "429" in a fraction of a second, so trying the next one is quick.
+const MODELS = (process.env.AI_MODEL || [
+  "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-2.5-flash",
+  "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-2.5-flash-lite", "gemma-4-31b-it",
+].join(","))
   .split(",").map((m) => m.trim()).filter(Boolean);
 const KEY = process.env.AI_API_KEY || process.env.GEMINI_API_KEY || "";
 const SB_URL = process.env.SUPABASE_URL || "", SB_KEY = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || "";
