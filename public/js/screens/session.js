@@ -31,22 +31,23 @@ export function render({ path }) {
 
   const html = `
   <div class="session" style="--char:${c.color}">
-    <header class="apphead">
+    <header class="apphead apphead--session">
       <a class="icon-btn" href="${back}" aria-label="Back">${icons.back}</a>
-      <h1 class="apphead__title">${title}</h1>
+      <h1 class="apphead__title"><span class="initial initial--${s.char}" aria-hidden="true">${c.initial}</span><span class="t"><span>${title}</span><small id="subtitle" data-no-i18n>${esc(s.task.title && s.task.course && s.task.title.includes(s.task.course) ? s.task.title : [s.task.course, s.task.title || ""].filter(Boolean).join(" · "))}</small></span></h1>
       <button class="btn btn--sm btn--ghost apphead__end" id="end">End</button>
     </header>
     <div class="sessbar">
       <p class="sessbar__topic">${bar}</p>
       ${s.char === "socrates" ? `<p class="sessbar__label">Adapted for you right now (tap to change):</p><div class="chips" id="adapt"></div>` : ""}
-      ${s.char === "rival" ? `<div class="rival-board" id="board"></div>` : ""}
     </div>
 
-    <section class="dialogue" id="dialogue" aria-live="polite">
+    <section class="dialogue is-brief" id="dialogue" aria-live="polite">
       ${s.task.sample ? `<p class="sample-label" style="margin:0">Sample task</p>` : ""}
       ${needsTopic ? `<div id="ask-topic">${engineBox(`<b>${ask4[0]}</b> ${s.char === "socrates" ? "hmm. reads your Learner Profile to size every step." : s.char === "rival" ? "The Rival argues the other side at your level." : "Talmid’s questions match your level."}`)}</div>` : ""}
+      <div id="ws"></div>
       <div id="turns"></div>
       <div id="why"></div>
+      <button type="button" class="convo-toggle" id="convo" hidden>See full conversation</button>
     </section>
 
     <div class="ladder" id="hints" data-perch></div>
@@ -55,7 +56,7 @@ export function render({ path }) {
       <button type="button" class="composer__mic" id="mic" aria-label="Speak instead of typing" title="Speak instead of typing">mic</button>
       <label class="sr-only" for="say">Type your thinking…</label>
       <input id="say" autocomplete="off" placeholder="${needsTopic ? ask4[1] : "Type your thinking…"}" enterkeyhint="send">
-      <button class="btn btn--ink composer__send-btn">Send</button>
+      <button class="btn btn--ink composer__send-btn" aria-label="Send">${icons.send}</button>
     </form>
   </div>`;
 
@@ -82,11 +83,6 @@ export function render({ path }) {
       // Bottom panel (wireframe): hint ladder (Socrates), understanding meter (Talmid), argument strength (Rival).
       const seg = (n, of, cls) => `<span class="ladder__seg ${cls}" aria-hidden="true">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</span>`;
       function renderHints() {
-        if (s.char === "rival" && $("#board")) {
-          $("#board").innerHTML = `
-            <div><span class="label-caps">Your points</span><ul>${s.points.slice(-3).map((p) => `<li data-no-i18n>${esc(p)}</li>`).join("") || "<li>…</li>"}</ul></div>
-            <div><span class="label-caps">Rival counters</span><ul>${s.counters.slice(-3).map((p) => `<li data-no-i18n>${esc(p)}</li>`).join("") || "<li>…</li>"}</ul></div>`;
-        }
         if (s.char === "talmid") { $("#hints").innerHTML = `<p class="ladder__title"><span>Talmid understands:</span> ${s.meter} <span>of</span> 5</p>${seg(s.meter, 5, "seg--talmid")}`; return; }
         if (s.char === "rival") { $("#hints").innerHTML = `<p class="ladder__title"><span>Argument strength:</span> ${s.meter} <span>of</span> 5</p>${seg(s.meter, 5, "seg--rival")}`; return; }
         const left = s.maxHints - s.hints;
@@ -111,8 +107,44 @@ export function render({ path }) {
         const me = m.role === "user";
         return `<div class="turn ${me ? "turn--me" : "turn--ai"}"><span class="turn__who">${me ? "You" : esc(c.name)}</span><p>${m.pending ? `<span class="thinking">thinking</span>` : esc(m.label || m.content)}</p></div>`;
       }
+      // The worksheet: the student's own lines, numbered, on a torn sheet. hmm. never fills a line in;
+      // the next line is always a blank the student writes.
+      const mine = () => s.msgs.filter((m) => m.role === "user" && !m.hidden && !m.err && !/^(\[HINT |SESSION START)/.test(m.content || "")).map((m) => (m.label || m.content || "").replace(/ \[hmm\.: .*$/s, ""));
+      function renderSheet() {
+        const box = $("#ws"); if (!box) return;
+        if (!s.task.topic) { box.innerHTML = ""; return; }
+        const lines = mine();
+        if (s.char === "rival") {
+          const counters = s.counters.length ? s.counters : s.msgs.filter((m) => m.role === "assistant" && !m.pending && m.content).slice(1).map((m) => m.content);
+          box.innerHTML = `<div class="paper sheet-ws"><div class="paper__body">
+            <div class="ws__head" style="margin:0"><span class="stamp">You disagree</span><p class="ws__problem" data-no-i18n>${esc(s.task.topic)}</p></div>
+            <div class="ws2" id="board">
+              <span class="ws2__h">Your points</span><span class="ws2__h">Rival counters</span>
+              ${lines.map((l, i) => `<div class="ws2__me"><p data-no-i18n>${esc(l)}</p></div><div class="ws2__them" data-no-i18n>${esc(counters[i] || "…")}</div>`).join("")}
+              <div class="ws2__next"><span class="ws__slot">your next point…</span></div><p class="ws2__dare">Convince me.</p>
+            </div></div></div>`;
+          return;
+        }
+        const count = Math.max(5, lines.length + 1);
+        const rows = Array.from({ length: count }, (_, i) => {
+          if (i < lines.length) return `<li class="done ${i === lines.length - 1 ? "last" : ""}"><span class="ws__n">${i + 1}</span><span class="ws__line"><p data-no-i18n>${esc(lines[i])}</p><span class="ws__src">✓ <span>from your reply</span></span></span></li>`;
+          if (i === lines.length) return `<li class="now"><span class="ws__n">${i + 1}</span><span class="ws__line"><span class="ws__slot">${i >= 4 ? "your final line…" : "your next line…"}</span></span></li>`;
+          return `<li><span class="ws__n">${i + 1}</span><span class="ws__line"><span class="ws__blank"></span></span></li>`;
+        }).join("");
+        const head = s.char === "talmid"
+          ? `<span class="kicker" style="color:var(--ink)">Talmid’s notes</span><p class="ws__problem" data-no-i18n>${esc(s.task.topic)}</p><p class="ws__meter"><span>Talmid understands</span> ${s.meter}/5</p>`
+          : `${s.task.course ? `<span class="stamp" data-no-i18n>${esc(s.task.course)}</span>` : ""}<p class="ws__problem"><span class="hl" data-no-i18n>${esc(s.task.topic)}</span></p>`;
+        box.innerHTML = `<div class="paper sheet-ws ${s.char === "talmid" ? "talmid-ws" : ""}"><div class="paper__body">
+          <div class="ws__head">${head}</div>
+          <ol class="ws" aria-label="${s.char === "talmid" ? "Your explanation, line by line" : "Your working, line by line"}">${rows}</ol>
+          <p class="ws__foot">${s.char === "talmid" ? "Your explanations, in your words." : "Every line is yours. hmm. never writes the final answer."}</p>
+        </div></div>`;
+      }
       function renderTurns() {
+        renderSheet();
         $("#turns").innerHTML = s.msgs.map(turnHTML).join("");
+        const ai = el.querySelectorAll("#turns .turn--ai"); ai[ai.length - 1]?.classList.add("is-last");
+        const conv = $("#convo"); conv.hidden = s.msgs.filter((m) => !m.hidden && !m.err).length < 3;
         const d = $("#dialogue"); d.scrollTop = d.scrollHeight;
       }
       function showWhy(text) {
@@ -193,6 +225,10 @@ export function render({ path }) {
           return;
         }
         turn(v);
+      };
+      $("#convo").onclick = () => {
+        const brief = $("#dialogue").classList.toggle("is-brief");
+        $("#convo").textContent = t(brief ? "See full conversation" : "Show the worksheet only");
       };
       $("#end").onclick = () => {
         const said = s.msgs.some((m) => m.role === "user" && !m.hidden);

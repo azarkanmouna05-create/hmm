@@ -5,12 +5,13 @@ import * as db from "../db.js";
 import { store } from "../store.js";
 import { locale } from "../i18n/index.js";
 import { CH, langShort } from "../engine/engine.js";
-import { tabbar } from "./courses.js";
+import { tabbar, header } from "./courses.js";
 import { suggestFor, pickCharacter, freeStart } from "../ui/start.js";
 import { engineBox } from "../ui/engine.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dueShort = (d) => { if (!d) return ""; const t = new Date(d + "T12:00"); return isNaN(t) ? d : t.toLocaleDateString(locale(), { weekday: "short" }); };
+const SHORT = { socrates: "asks", talmid: "learns from you", rival: "argues" };
 const LINES = { socrates: "Guides you with questions, never the answer", talmid: "A confused student you teach", rival: "Argues against you until your case is solid" };
 
 export function render() {
@@ -21,36 +22,47 @@ export function render() {
   const noticed = P.noticed && P.noticed.confirmed == null ? P.noticed.text : "";
   const strip = `${P.hintPace} · ${P.challenge} · ${(P.langs || ["English"]).join(" + ")}`;
 
+  const [first, ...rest] = tasks;
+  const hero = first ? (() => { const sg = suggestFor(first); return `
+    <div class="paper tilt-l hero"><div class="paper__body">
+      <span class="stamp" data-no-i18n>${esc(first.course)}</span>
+      ${first.sample ? `<span class="sample-label">Sample task</span>` : ""}
+      <h2 class="headline" data-no-i18n>${esc(first.topic)}</h2>
+      <p class="hero__aside"><span>${esc(CH[sg.k].name)}</span> · <span>${esc(sg.why)}</span></p>
+    </div></div>
+    <div class="hero__go">
+      <button class="btn btn--ink btn--lg" data-task="${esc(first.id)}">Start thinking</button>
+      ${first.due ? `<span>due ${esc(dueShort(first.due))}</span>` : ""}
+    </div>`; })()
+    : `<div class="paper tilt-l"><div class="paper__body empty-card">
+        <span class="note__cham" data-chameleon="72" style="width:72px"></span>
+        <h2 class="headline headline--sm">Nothing to think about… yet.</h2>
+        <p class="dek">${courses.length ? "When a professor assigns something, it shows up here." : "Join your course with the code from your professor, and its tasks show up here."}</p>
+        ${courses.length ? `<button class="btn btn--ink" data-free="socrates">Start a free session</button>` : `<a class="btn btn--ink" href="#/courses">Join a course</a>`}
+      </div></div>`;
+
   const html = `
-  <header class="apphead">
-    <span></span>
-    <h1 class="apphead__title"><span>Hi,</span> <span data-no-i18n>${esc(P.name || "there")}</span></h1>
-    <a class="avatar" href="#/me" aria-label="Your Thinking Profile">${esc((P.name || "?")[0])}</a>
-  </header>
+  ${header("you", `<h1 class="apphead__title hello"><span>Hi,</span> <span data-no-i18n>${esc(P.name || "there")}</span></h1>`)}
 
   <section class="feed">
+    ${hero}
+
+    <h2 class="label-caps">Start a session</h2>
+    <ul class="trio" aria-label="Start a session">
+      ${Object.entries(CH).map(([key, c]) => `<li><button data-free="${key}" aria-label="${c.name}: ${LINES[key]}">
+        <span class="trio__body trio__body--${key}"><b aria-hidden="true">${c.initial}</b><strong>${key === "rival" ? "Rival" : c.name}</strong><span>${SHORT[key]}</span></span></button></li>`).join("")}
+    </ul>
+
     ${engineBox(`<span>Today you are on:</span> <b data-no-i18n>${esc(strip)}</b> <a href="#/me">Change</a>${P.lastChange ? `<br><span>${esc(P.lastChange)}</span>` : ""}`)}
     <div id="invites"></div>
     ${noticed ? engineBox(`<span>hmm. noticed:</span> ${esc(noticed)} <span>Is this right?</span> <button class="link-inline" data-noticed="yes">Yes</button> · <button class="link-inline" data-noticed="no">No</button>`, { id: "noticed" }) : ""}
 
-    <h2 class="label-caps">Due soon</h2>
-    ${tasks.length ? `<ul class="cards">${tasks.map((t) => { const s = suggestFor(t); return `
+    ${rest.length ? `<h2 class="label-caps">Due soon</h2>
+    <ul class="cards">${rest.map((t) => { const s = suggestFor(t); return `
       <li><button class="card-row" data-task="${esc(t.id)}">
         <span class="initial initial--${s.k}" aria-hidden="true">${CH[s.k].initial}</span>
         <span class="card-row__text"><b data-no-i18n>${esc(t.topic)}</b><span><span data-no-i18n>${esc(t.course)}</span> · <span>suggested for you:</span> ${CH[s.k].name}</span></span>
-        <span class="card-row__end">${esc(dueShort(t.due))}</span></button></li>`; }).join("")}</ul>`
-      : `<div class="empty-card"><svg viewBox="0 0 160 70" width="150" aria-hidden="true"><path d="M20 50h120M35 50v16M125 50v16M58 50V36h44v14M80 36v14" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="128" cy="24" r="4" fill="currentColor"/><circle cx="141" cy="12" r="6" fill="currentColor"/></svg>
-          <p><b>No tasks yet</b></p><p class="dek">${courses.length ? "When a professor assigns something, it shows up here." : "Join your course with the code from your professor, and its tasks show up here."}</p>
-          ${courses.length ? `<button class="btn btn--ink" data-free="socrates">Start a free session</button>` : `<a class="btn btn--ink" href="#/courses">Join a course</a>`}
-          ${engineBox("hmm. suggests a character from your Learning Snapshot.")}</div>`}
-
-    <h2 class="label-caps">Start a session</h2>
-    <ul class="cards">
-      ${Object.entries(CH).map(([key, c]) => `<li><button class="card-row" data-free="${key}">
-        <span class="initial initial--${key}" aria-hidden="true">${c.initial}</span>
-        <span class="card-row__text"><b>${c.name}</b><span>${LINES[key]}</span></span><span class="card-row__end" aria-hidden="true">›</span></button></li>`).join("")}
-    </ul>
-    <p class="note__meta"><a href="#/courses">My courses</a> · join with a code from your professor</p>
+        <span class="card-row__end">${esc(dueShort(t.due))}</span></button></li>`; }).join("")}</ul>` : ""}
   </section>
   ${tabbar("home")}`;
 

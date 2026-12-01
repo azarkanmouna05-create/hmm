@@ -28,6 +28,12 @@ export function render() {
   <section class="feed">
     ${after ? `<div class="agree">${engineBox(`<b>${esc(P.lastChange || "Your profile is updated from this session.")}</b> <span>Does this read you right? If not, change any setting below.</span>`)}
       <a class="btn btn--ink auth__submit" href="#/" onclick="try{sessionStorage.removeItem('hmm.afterReflect')}catch(e){}">Looks right · Back to Home</a></div>` : ""}
+    <div class="paper me-card"><div class="paper__body">
+      <span class="me-card__cham" data-chameleon="108"></span>
+      <p class="me-card__who"><span data-no-i18n>${esc(P.name || "You")}</span>${P.program ? ` · <span data-no-i18n>${esc(P.program)}</span>` : ""} · ${P.sessions || 0} <span>sessions</span></p>
+      <p class="me-card__line"><span class="nw"><span>${esc(P.hintPace || "Small steps")}</span> · <span>${esc(P.challenge || "Balanced")}</span></span> <span class="nw">· <span>${esc(P.tone || "Encouraging")}</span></span> <span class="nw">· <span data-no-i18n>${esc((P.langs || ["English"]).map(langShort).join(" + "))}</span></span></p>
+      <p class="me-card__aside">a little more you, every session.</p>
+    </div></div>
     <div class="ident"><span class="avatar avatar--lg" aria-hidden="true">${esc((P.name || "?")[0])}</span>
       <div><b data-no-i18n>${esc(P.name || "You")}</b><span data-no-i18n>${esc(P.program || "")}</span><span>${P.sessions || 0} sessions</span></div></div>
 

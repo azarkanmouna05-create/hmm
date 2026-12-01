@@ -55,7 +55,9 @@ export function render({ path }) {
   const html = `
   <header class="apphead"><span></span><h1 class="apphead__title" style="font-family:var(--font-ui)">hmm.</h1><span class="apphead__end">${langPicker()}</span></header>
   <section class="auth">
-    ${mode === "signin" ? bubble : `<h2 class="headline">${title}</h2>`}
+    ${mode === "signin" ? bubble : ""}
+    <div class="paper auth__card"><div class="paper__body">
+    <h2 class="headline">${mode === "signin" ? "Back to your notebook." : title}</h2>
     ${mode === "forgot" ? `<p class="dek">Enter your university email and we will send a reset link.</p>` : ""}
     ${db.isConfigured() ? "" : `<p class="auth__warn" role="status">The database isn’t connected yet (setup step). You can look around in demo mode; nothing is saved online.</p>`}
     <form class="auth__form" id="f" novalidate>
@@ -78,6 +80,7 @@ export function render({ path }) {
       ${mode === "signin" ? `<a href="#/login/forgot">Forgot password?</a> · <a href="#/login/signup">New here? Create your account</a>`
         : `<a href="#/login">Back to log in</a>`}
     </p>
+    </div></div>
     ${mode === "forgot" ? engineBox("Students on university SSO reset through the university portal instead.", { cham: false }) : ""}
     <hr class="rule">
     <p class="auth__fine">No role to pick: hmm. opens the student, professor or admin view based on your university account.</p>

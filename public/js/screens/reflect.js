@@ -22,6 +22,8 @@ function reflectNow() {
   const html = `
   <header class="apphead"><a class="icon-btn" href="#/session/${s.char}" aria-label="Back">${icons.back}</a><h1 class="apphead__title">Reflect</h1><span></span></header>
   <section class="feed">
+    <div class="lead"><p class="kicker" style="color:var(--muted)"><span>Reflection</span>${s.task.course ? ` · <span data-no-i18n>${esc(s.task.course)}</span>` : ""}</p>
+      <h2 class="headline">A minute to look back.</h2><p class="lead__aside">what was your aha?</p></div>
     <div class="summary">
       <div><b>${esc(c.name)}</b><span>character</span></div>
       <div><b>${mins} min</b><span>session</span></div>
@@ -71,7 +73,7 @@ function history() {
   const html = `
   <header class="apphead"><a class="icon-btn" href="#/" aria-label="Back">${icons.back}</a><h1 class="apphead__title">Reflect</h1><span></span></header>
   <section class="feed">
-    <h2 class="label-caps">Your reflections</h2>
+    <div class="lead"><h2 class="headline">Your reflections</h2><p class="lead__aside">only you can see these</p></div>
     <p class="dek">Only you can see these. Professors see class patterns, never your words.</p>
     ${H.length ? `<ul class="reflections">${H.map((h) => `
       <li><p class="note__meta"><b>${esc(CH[h.char]?.name || "")}</b>${esc(h.course || "Free session")} · ${new Date(h.ts).toLocaleDateString(locale(), { day: "numeric", month: "short" })} · confidence ${h.conf ?? "–"}/5</p>

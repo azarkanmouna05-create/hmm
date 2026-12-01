@@ -2,6 +2,34 @@
    Columns: fr = Français · ar = العربية (right-to-left) · dar = Darija (Moroccan Arabic in Latin letters, as hmm.'s AI writes it).
    Darija and Arabic wording should be reviewed by a native speaker; edit here, nowhere else. */
 export const ROWS = [
+  // ── notebook design refresh (Dec 2026)
+  ["asks", "questionne", "يسأل", "kaysowel"],
+  ["learns from you", "apprend de toi", "يتعلّم منك", "kayt3llem mnk"],
+  ["argues", "contredit", "يجادل", "kayjadel"],
+  ["Rival", "Rival", "المنافس", "Rival"],
+  ["Nothing to think about… yet.", "Rien à méditer… pour l’instant.", "لا شيء للتفكير فيه… بعد.", "Mazal ma kayn mat fekker fih…"],
+  ["Start a free session", "Commencer une séance libre", "ابدأ جلسة حرّة", "Bda séance 7orra"],
+  ["See full conversation", "Voir toute la conversation", "عرض المحادثة كاملة", "Chouf l-hadra kamla"],
+  ["Show the worksheet only", "Afficher seulement la fiche", "عرض ورقة العمل فقط", "Werri ghir l-wer9a"],
+  ["from your reply", "de ta réponse", "من ردّك", "mn jawabek"],
+  ["your next line…", "ta prochaine ligne…", "سطرك التالي…", "s-sater jay dyalek…"],
+  ["your final line…", "ta dernière ligne…", "سطرك الأخير…", "s-sater l-akhir dyalek…"],
+  ["your next point…", "ton prochain argument…", "حجّتك التالية…", "l-7ojja jaya dyalek…"],
+  ["Convince me.", "Convaincs-moi.", "أقنعني.", "9ne3ni."],
+  ["You disagree", "Tu n’es pas d’accord", "أنت لا توافق", "Nta ma mtafe9ch"],
+  ["Your points", "Tes arguments", "حججك", "L-7ojaj dyalek"],
+  ["Rival counters", "Réponses du Rival", "ردود المنافس", "Rdoud dyal Rival"],
+  ["Talmid’s notes", "Les notes de Talmid", "ملاحظات تلميذ", "Notes dyal Talmid"],
+  ["Every line is yours. hmm. never writes the final answer.", "Chaque ligne est à toi. hmm. n’écrit jamais la réponse finale.", "كل سطر لك. hmm. لا يكتب الإجابة النهائية أبدًا.", "Kol sater dyalek. hmm. 3emmro ma kaykteb l-jawab l-akhir."],
+  ["Your explanations, in your words.", "Tes explications, avec tes mots.", "شروحك، بكلماتك.", "Charh dyalek, b klamek."],
+  ["Your working, line by line", "Ton raisonnement, ligne par ligne", "حلّك، سطرًا بسطر", "L-khdma dyalek, sater b sater"],
+  ["Your explanation, line by line", "Ton explication, ligne par ligne", "شرحك، سطرًا بسطر", "Charh dyalek, sater b sater"],
+  ["Reflection", "Réflexion", "تأمّل", "Tfekkir"],
+  ["A minute to look back.", "Une minute pour regarder en arrière.", "دقيقة للنظر إلى الوراء.", "Dqiqa nchoufo fiha lor."],
+  ["what was your aha?", "c’était quoi ton déclic ?", "ما كانت لحظة الفهم؟", "ach kan l-aha dyalek?"],
+  ["only you can see these", "toi seul·e peux les voir", "أنت وحدك تراها", "ghir nta li katchoufhom"],
+  ["Back to your notebook.", "Retour à ton carnet.", "عودة إلى دفترك.", "Rje3 l-kenach dyalek."],
+  ["a little more you, every session.", "un peu plus toi, à chaque séance.", "أنت أكثر قليلًا، في كل جلسة.", "chwiya ktar nta, f kol séance."],
   // ── navigation & common
   ["Home", "Accueil", "الرئيسية", "L-bdya"],
   ["Reflect", "Réfléchir", "تأمّل", "Fekker"],
@@ -339,6 +367,7 @@ export const ROWS = [
 /* Sentences built from numbers and names. Each: [regex on the English text, {fr, ar, dar}] where values can use $1…$n.
    A value may also be a function (m, tr) => string, where tr() translates a captured piece recursively. */
 export const PATTERNS = [
+  [/^due (.+)$/, { fr: "pour $1", ar: "التسليم $1", dar: "l-ajal $1" }],
   [/^Your last (.+) session felt hard \((\d)\/5\), so a guided start first\.$/, { fr: "Ta dernière séance de $1 était dure ($2/5), donc d’abord un départ guidé.", ar: "كانت جلستك الأخيرة في $1 صعبة ($2/5)، لذا نبدأ بتوجيه.", dar: "S-séance l-akhira dyal $1 kant s3iba ($2/5), dakchi 3lach nbdaw b tawjih." }],
   [/^(.+) is turned off for (.+) by your university\.$/, { fr: (m, tr) => `${tr(m[1])} est désactivé pour ${m[2]} par ton université.`, ar: (m, tr) => `${tr(m[1])} معطّل في ${m[2]} من طرف جامعتك.`, dar: (m, tr) => `${tr(m[1])} msdoud f ${m[2]} mn 3nd l-jami3a.` }],
   [/^Step (\d) of 4$/, { fr: "Étape $1 sur 4", ar: "الخطوة $1 من 4", dar: "Khatwa $1 mn 4" }],

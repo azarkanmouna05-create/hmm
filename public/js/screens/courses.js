@@ -16,11 +16,15 @@ const PROMPT = {
   rival: { label: "Your claim, in one sentence", ph: "e.g. Agile is always better than Waterfall", go: "Face the Rival" },
 };
 
-const header = (active) => `
+const today = () => new Date().toLocaleDateString(locale(), { weekday: "short", month: "short", day: "numeric" });
+export const header = (active, hello = "") => `
   <header class="topbar">
     <a class="logo" href="#/" aria-label="hmm. home">hmm<span class="logo__dot"></span></a>
     <span class="topbar__spacer"></span>
+    <span class="topbar__date" data-no-i18n>${today()}</span>
+    <a class="avatar" href="#/me" aria-label="Your Thinking Profile" data-no-i18n>${esc((store.profile.name || "?")[0])}</a>
   </header>
+  ${hello}
   <nav class="tabs" aria-label="Feed">
     <a href="#/" ${active === "you" ? 'aria-current="page"' : ""}>For you</a>
     <a href="#/courses" ${active === "courses" ? 'aria-current="page"' : ""}>My courses</a>
@@ -28,9 +32,10 @@ const header = (active) => `
 
 export const tabbar = (active) => `
   <nav class="tabbar" aria-label="Main">
-    <a href="#/" ${active === "home" || active === "courses" ? 'aria-current="page"' : ""}>${icons.home}Home</a>
+    <a href="#/" ${active === "home" ? 'aria-current="page"' : ""}>${icons.home}Home</a>
     <a href="#/reflect" ${active === "reflect" ? 'aria-current="page"' : ""}>${icons.reflect}Reflect</a>
-    <a href="#/me" ${active === "me" ? 'aria-current="page"' : ""}>${icons.me}Profile</a>
+    <a href="#/courses" ${active === "courses" ? 'aria-current="page"' : ""}>${icons.courses}Courses</a>
+    <a href="#/me" ${active === "me" ? 'aria-current="page"' : ""}>${icons.me}Me</a>
   </nav>`;
 
 export function render({ path }) {

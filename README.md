@@ -20,6 +20,7 @@ public/                  everything the browser loads
   sw.js                  service worker: offline app shell, never caches /api
   styles/tokens.css      design tokens (colours, fonts, spacing) from Figma E1/E2
   styles/base.css        layout + editorial components
+  styles/paper.css       notebook look: dotted paper, torn sheets, index cards, handwriting (Dec 2026 refresh)
   styles/chameleon.css   chameleon look + motion
   js/app.js              tiny router
   js/chameleon/          chameleon drawing (chameleon.js) + roaming pet behaviour (pet.js)
@@ -38,4 +39,4 @@ api/                     (step 2) serverless functions: adaptive engine, keeps t
 7. Sample data + deploy
 
 ## Credits
-Fonts: Newsreader, Inter, Pixelify Sans, all SIL Open Font License, via Fontsource.
+Fonts: Newsreader, Inter, Pixelify Sans, Caveat, all SIL Open Font License, via Fontsource.
