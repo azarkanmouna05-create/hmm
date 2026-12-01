@@ -40,17 +40,17 @@ const RULES = {
   pace: {
     "Small steps": "SMALL: each question moves one tiny step (e.g. \"what are the two functions being multiplied?\"). A hint points only at the very next micro-step.",
     "Medium steps": "MEDIUM: each question covers one idea or rule (e.g. \"which rule handles a product?\"). A hint names the idea but not how to apply it.",
-    "Big steps": "BIG: ask about the whole strategy at once (e.g. \"how would you set this up from start to finish?\"). A hint names the method; the student fills in all the steps.",
+    "Big steps": "BIG: skip warm-up questions such as \"which rule?\" or \"what are the two parts?\". Ask them to lay out the whole method in one go (e.g. \"Set it up: name the rule, the parts and their derivatives, then combine them. What do you get?\"). A hint names the method only; the student does every step.",
   },
   tone: {
-    Encouraging: "Warm and reassuring: one short encouraging phrase per reply, never patronising.",
+    Encouraging: "Warm and reassuring. Start every reply with one short encouraging phrase (e.g. \"No stress.\", \"Ma tkhafch.\", \"Pas de panique.\"), then the question. Never patronising.",
     "Straight to the point": "No small talk, no praise words, no exclamation marks. Short, plain questions.",
     Playful: "Light and playful: a touch of humour, still short and on task.",
     Neutral: "Calm and plain. No praise, no jokes, no exclamation marks.",
   },
   stuck: {
     freeze: "They tend to FREEZE: when they are stuck or say they don't know, start with a tiny first step they can surely answer (a yes/no or pick-one question).",
-    answer: "They tend to WANT THE ANSWER: every time they ask for it, refuse briefly and firmly and redirect with a question. Do not lecture about why.",
+    answer: "They tend to WANT THE ANSWER: when they ask for it, refuse in one short phrase and redirect with a question. Do not lecture about why. From their 2nd request on, the worked-example rule below applies instead.",
     push: "They like to PUSH THROUGH ALONE: give room. Do not over-scaffold; one sharp question, and step in more only if they ask.",
     hint: "They like SMALL HINTS: when they stall, offer a small nudge as a question.",
   },
@@ -60,12 +60,26 @@ export function languageRule(langs) {
   const L = (langs?.length ? langs : ["English"]).map((l) => LANG_NAME[l] || l);
   return L.length === 1
     ? `Write every reply entirely in ${L[0]}, even if the student writes in another language.`
-    : `Write mostly in ${L[0]}, mixing in ${L.slice(1).join(" and ")} naturally. Use no other language.`;
+    : `Write mostly in ${L[0]}, and mix ${L.slice(1).join(" and ")} into every reply: use ${L.slice(1).join(" or ")} for the maths terms (e.g. derivative, product rule, function) and the odd short phrase, the way students here really talk. Use no other language.`;
 }
 
 /* Within one session: is this student line a sign of being stuck (before the AI has judged it)? */
 const STUCK_RE = /(^|\b)(idk|i ?dunno|dunno|i don'?t know|no idea|not sure|no clue|je (ne )?sais pas|j'?sais pas|aucune id[ée]e|ma ?3reft(ch)?|ma ?n3ref(ch)?|ma fhemt(ch)?|لا أعرف|ما عرفت)\b|(just|please)?\s*(give|tell|show) me (the )?(answer|solution|result|derivative)|\bjust tell me\b|donne[- ]moi (la )?r[ée]ponse|3tini (l-)?jawab/i;
 export const looksStuck = (t = "") => STUCK_RE.test(String(t));
+const ASK_RE = /(give|tell|show) me (the )?(answer|solution|result|derivative)|\bjust (tell|give) me\b|\bwhat'?s the answer\b|donne[- ]moi (la )?(r[ée]ponse|solution)|dis[- ]moi (la )?(r[ée]ponse|solution)|3tini (l-?)?(jawab|7al)|gol(i|liya) (l-?)?(jawab|7al)/i;
+export const asksForAnswer = (t = "") => ASK_RE.test(String(t));
+/* How many times this session the student asked for the answer (their own lines only). */
+export const answerRequests = (messages = []) => messages.filter((m) => m.role !== "assistant" && !/^(SESSION START|\[HINT )/.test(m.content || "") && asksForAnswer(m.content)).length;
+/* The AI's verdict on the latest student line. Read from the [[tag]] at the start of the reply, then META;
+   if the model forgot both, judge from the student's words and how the reply opens. */
+const AFFIRM_RE = /\b(yes|yep|exactly|correct|that'?s (right|it)|well done|perfect|oui|exact|exactement|juste|tout à fait|bravo|parfait|mzyan|iyeh|s7i7|bien vu|c'?est (bien|ça|bon))\b/i;
+export function judgeProgress(tag, metaProgress, lastStudent = "", reply = "") {
+  if (tag) return { progress: tag, source: "tag" };
+  if (metaProgress) return { progress: metaProgress, source: "meta" };
+  if (looksStuck(lastStudent)) return { progress: "stuck", source: "fallback" };
+  if (AFFIRM_RE.test(String(reply).slice(0, 60))) return { progress: "correct", source: "fallback" };   // affirmation in the opening words
+  return { progress: "other", source: "fallback" };
+}
 
 /* Step size inside a session. Starts at the profile's pace; after 2 stuck/wrong student replies in a row it
    shrinks one level, after a correct step it grows one level. Past turns are judged by the AI's own
@@ -165,6 +179,10 @@ export function buildPrompt(s, policy = DEFAULT_POLICY) {
   }[c];
   const langs = P.langs?.length ? P.langs : ["English"];
   const sp = s.stepPlan;
+  const asks = c === "socrates" ? (s.answerRequests || 0) : 0;
+  const example = asks >= 2
+    ? `\n- They have now asked for the answer ${asks} times. In THIS reply, show a short worked example of a DIFFERENT but similar problem (choose one with different functions, e.g. x · cos x): its steps and its result. Then ask them to solve theirs the same way. Never work their own problem.`
+    : "";
   const stepBlock = c === "socrates" && sp
     ? (sp.forced
       ? `- Step size for THIS reply: ${RULES.pace[sp.plan.struggle]} (the student is stuck${sp.plan.struggle !== sp.before ? ", so the step just got smaller" : ""}).`
@@ -177,10 +195,11 @@ ${stepBlock}
 - Challenge (${s.level}): ${RULES.level[s.level] || ""}
 - Tone (${s.tone}): ${RULES.tone[s.tone] || ""}
 - Language: ${languageRule(langs)}
-- ${RULES.stuck[P.snap?.stuck] || RULES.stuck.hint}
+- ${RULES.stuck[P.snap?.stuck] || RULES.stuck.hint}${example}
 ${P.noticed?.confirmed ? "- hmm. noticed (student confirmed): " + P.noticed.text : ""}
 RULES: university policy says final answers are never revealed. Never write the final result of the student's own problem in any form or language, not even "to check", and never complete their last step for them. Hints allowed: ${s.maxHints}. Hint requests arrive as [HINT k of N]: give a clearly bigger clue than the last one, still not the final answer.
-STYLE: 1 to 3 short sentences, under 60 words. Plain text, no markdown, no headings. Write maths plainly (x^2, sin x, 2x · cos x). Never use $ signs, LaTeX or backslash commands like \\cdot or \\frac.
+STYLE: ${example ? "up to 5 short sentences, under 90 words" : "1 to 3 short sentences, under 60 words"}. Plain text, no markdown, no headings. Write maths plainly (x^2, sin x, 2x · cos x). Never use $ signs, LaTeX or backslash commands like \\cdot or \\frac.
+FORMAT: start your reply with exactly one verdict tag on the student's latest message: [[correct]] (a correct step), [[wrong]], [[stuck]] (doesn't know or asks for the answer) or [[other]]. The app hides it.
 After your reply, on a new line, output exactly: <<META {"answerRequest":false,"progress":"other","note":"","meter":0,"point":"","counter":"","step":""}>>
 - answerRequest: true if the student's latest message asked you for the answer or solution.
 - progress: your verdict on the student's latest message: "correct" (a correct step), "wrong", "stuck" (don't know / asks for the answer), or "other".
@@ -221,7 +240,9 @@ export function parseReply(raw = "") {
     step: typeof meta.step === "string" ? meta.step.slice(0, 60) : "",
     progress: ["correct", "wrong", "stuck", "other"].includes(meta.progress) ? meta.progress : "",
   };
-  return { text: plainMaths(stripMeta(raw)).trim(), meta: clean, found: !!m };
+  const tag = (raw.match(/\[\[\s*(correct|wrong|stuck|other)\s*\]\]/i) || [])[1]?.toLowerCase() || "";
+  const text = plainMaths(stripMeta(raw).replace(/\[\[\s*(correct|wrong|stuck|other)\s*\]\]\s*/gi, "")).trim();
+  return { text, meta: clean, found: !!m, tag };
 }
 
 /* When a model forgets the META line, the "why" must still be visible (it is the core of hmm.).

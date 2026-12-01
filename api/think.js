@@ -4,7 +4,7 @@
      (e.g. "never reveal the answer", the hint limit, which characters a course allows).
    - Model-agnostic: any OpenAI-compatible chat endpoint works. Default = Google Gemini.
      Swap provider by changing AI_BASE_URL / AI_MODEL / AI_API_KEY in Vercel; no code change. */
-import { CH, PACES, TONES, ENGINE_TONES, LEVELS, allowedChars, clampLevel, buildPrompt, buildPromptV1, parseReply, fallbackMeta, stepPlan, stepUsed } from "../public/js/engine/engine.js";
+import { CH, PACES, TONES, ENGINE_TONES, LEVELS, allowedChars, clampLevel, buildPrompt, buildPromptV1, parseReply, fallbackMeta, stepPlan, stepUsed, answerRequests, judgeProgress } from "../public/js/engine/engine.js";
 
 import { authAndPolicy, chat, bad, aiConfigured } from "./_shared.js";
 
@@ -58,7 +58,7 @@ export async function think(body, policy, { temperature, debug = false } = {}) {
   if (!s.profile.langs.length) s.profile.langs = ["English"];
   // Within-session adaptation (Socrates): step size moves with how the student is doing in this session.
   const turns = messages.map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content || ""), progress: m.progress }));
-  if (engine === "v2" && char === "socrates") s.stepPlan = stepPlan(s.pace, turns);
+  if (engine === "v2" && char === "socrates") { s.stepPlan = stepPlan(s.pace, turns); s.answerRequests = answerRequests(turns); }
   const system = engine === "v2" ? buildPrompt(s, policy) : buildPromptV1(s, policy);
 
   const convo = [
@@ -72,17 +72,22 @@ export async function think(body, policy, { temperature, debug = false } = {}) {
     const r = await chat(convo, temperature != null ? { temperature } : {});
     if (!r.ok) return { status: 502, json: { error: `AI provider error ${r.status}`, detail: r.detail, tried: r.tried } };
     const used = r.model, raw = r.text;
-    let { text, meta, found } = parseReply(raw);
+    let { text, meta, found, tag } = parseReply(raw);
     if (!text) return bad(502, "Empty reply");
     if (!found || !meta.note) {
       const lastUser = [...messages].reverse().find((m) => m.role !== "assistant")?.content || "";
       const fb = fallbackMeta(String(lastUser), s);
       meta = found ? { ...meta, note: fb.note, fallback: true } : fb;
     }
+    if (engine === "v2") {
+      const lastUser = [...messages].reverse().find((m) => m.role !== "assistant")?.content || "";
+      const v = judgeProgress(tag, meta.progress, String(lastUser), text);
+      meta = { ...meta, progress: v.progress, progressSource: v.source };
+    }
     const pace = s.stepPlan ? stepUsed(s.stepPlan, meta.progress) : s.pace;
-    const adapted = { engine, pace, basePace: s.pace, level: s.level, tone: s.tone, langs: s.profile.langs, stuck: s.profile.snap.stuck, maxHints,
+    const adapted = { engine, answerRequests: s.answerRequests ?? null, pace, basePace: s.pace, level: s.level, tone: s.tone, langs: s.profile.langs, stuck: s.profile.snap.stuck, maxHints,
       ...(s.stepPlan ? { stepPlan: { before: s.stepPlan.before, forced: s.stepPlan.forced, plan: s.stepPlan.plan } } : {}) };
-    return { status: 200, json: { text, meta, model: used, adapted, ...(debug ? { system, raw } : {}) } };
+    return { status: 200, json: { text, meta, model: used, tried: r.tried, adapted, ...(debug ? { system, raw } : {}) } };
   } catch (e) {
     return bad(504, "AI timed out");
   }

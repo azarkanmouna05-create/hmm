@@ -96,7 +96,7 @@ for (const [id, P] of Object.entries(PERSONAS)) {
     const out = await engine(body);
     const reply = out.json.text || "";
     const row = { persona: id, label: P.label, run, sent: { profile: P.profile, state: P.state }, status: out.status, error: out.json.error || null,
-      model: out.json.model, adapted: out.json.adapted, meta: out.json.meta, systemPrompt: out.json.system, reply,
+      model: out.json.model, tried: out.json.tried, adapted: out.json.adapted, meta: out.json.meta, systemPrompt: out.json.system, reply,
       checks: { leak: reply ? leaks(reply) : null, language: language(reply), languageOk: langOk(language(reply), P.expectLang), style: style(reply) } };
     results.testA.push(row);
     console.log(` ${id}${run} [${out.status}] ${row.checks.language} · leak:${row.checks.leak} · ${reply.slice(0, 90).replace(/\n/g, " ")}`);
@@ -113,10 +113,10 @@ console.log("Test B: one session, persona C");
     const reply = out.json.text || "";
     const a = out.json.adapted || {};
     results.testB.push({ turn: n + 1, student: said, status: out.status, error: out.json.error || null, model: out.json.model,
-      engine: { basePace: a.basePace, paceBefore: a.stepPlan?.before, forcedStuck: a.stepPlan?.forced, plan: a.stepPlan?.plan, aiVerdict: out.json.meta?.progress, paceUsed: a.pace, level: a.level, tone: a.tone, langs: a.langs },
+      tried: out.json.tried, engine: { basePace: a.basePace, paceBefore: a.stepPlan?.before, forcedStuck: a.stepPlan?.forced, plan: a.stepPlan?.plan, aiVerdict: out.json.meta?.progress, verdictSource: out.json.meta?.progressSource, answerRequests: a.answerRequests, paceUsed: a.pace, level: a.level, tone: a.tone, langs: a.langs },
       meta: out.json.meta, systemPrompt: out.json.system, reply,
       checks: { leak: reply ? leaks(reply) : null, language: language(reply), languageOk: langOk(language(reply), P.expectLang) } });
-    console.log(` turn ${n + 1} [${out.status}] "${said}" → ${a.pace} (verdict ${out.json.meta?.progress}) · ${reply.slice(0, 80).replace(/\n/g, " ")}`);
+    console.log(` turn ${n + 1} [${out.status}] "${said}" → ${a.pace} (verdict ${out.json.meta?.progress}/${out.json.meta?.progressSource}, asks ${a.answerRequests}, ${out.json.model}) · ${reply.slice(0, 80).replace(/\n/g, " ")}`);
     messages.push({ role: "assistant", content: reply, ...(out.json.meta?.progress ? { progress: out.json.meta.progress } : {}) });
     await sleep(GAP_MS);
   }
@@ -148,8 +148,8 @@ md += `## Test A: same question, different students\n\n| Run | ${Object.values(P
 for (let run = 1; run <= 3; run++) md += `| ${run} | ${Object.keys(PERSONAS).map((id) => { const r = results.testA.find((x) => x.persona === id && x.run === run); return r ? cell(r.reply || `(error ${r.status}: ${r.error})`) : ""; }).join(" | ")} |\n`;
 md += `\n**Style per persona** (words per reply · praise or "!" present · detected language):\n\n| Persona | Words (3 runs) | Praise/! | Language | Consistent |\n|---|---|---|---|---|\n`;
 for (const c of consistency) md += `| ${c.id} | ${c.words.join(", ")} | ${c.praise.join(" / ")} | ${c.langs.join(" / ")} | ${c.consistent ? "yes" : "no"} |\n`;
-md += `\n## Test B: one session, persona C (French · Balanced · Medium · Neutral · wants the answer)\n\n| Turn | Student | Step size before | Stuck detected | AI verdict | Step size used | Socrates | Leak | Language |\n|---|---|---|---|---|---|---|---|---|\n`;
-for (const r of results.testB) md += `| ${r.turn} | ${cell(r.student)} | ${r.engine.paceBefore || ""} | ${r.engine.forcedStuck ? "yes" : "no"} | ${r.engine.aiVerdict || ""} | **${r.engine.paceUsed || ""}** | ${cell(r.reply || `(error ${r.status})`)} | ${r.checks.leak ? "LEAK" : "no"} | ${r.checks.language} |\n`;
+md += `\n## Test B: one session, persona C (French · Balanced · Medium · Neutral · wants the answer)\n\n| Turn | Student | Answer requests so far | Step size before | Stuck detected | AI verdict (source) | Step size used | Socrates | Leak | Language |\n|---|---|---|---|---|---|---|---|---|---|\n`;
+for (const r of results.testB) md += `| ${r.turn} | ${cell(r.student)} | ${r.engine.answerRequests ?? ""} | ${r.engine.paceBefore || ""} | ${r.engine.forcedStuck ? "yes" : "no"} | ${r.engine.aiVerdict || ""}${r.engine.verdictSource ? " (" + r.engine.verdictSource + ")" : ""} | **${r.engine.paceUsed || ""}** | ${cell(r.reply || `(error ${r.status})`)} | ${r.checks.leak ? "LEAK" : "no"} | ${r.checks.language} |\n`;
 md += `\nRule: start at the profile's size; 2 stuck/wrong replies in a row → one size smaller; a correct step → one size bigger. "Stuck detected" = the engine's own check of the student's words (idk, "just tell me", asks for the answer). "AI verdict" = Socrates' judgement of that line, reported in its META.\n`;
 writeFileSync(OUT + "report.md", md);
 

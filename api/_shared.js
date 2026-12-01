@@ -53,5 +53,5 @@ export async function chat(messages, { temperature = 0.6, maxTokens = 600, json 
   if (!r) return { ok: false, status: 504, detail: "time budget used up", tried };
   if (!r.ok) return { ok: false, status: r.status, detail: (await r.text().catch(() => "")).slice(0, 1200), tried };
   const data = await r.json();
-  return { ok: true, text: data.choices?.[0]?.message?.content || "", model: used };
+  return { ok: true, text: data.choices?.[0]?.message?.content || "", model: used, tried };   // tried: e.g. ["gemini-3.8-flash:429", …]
 }
