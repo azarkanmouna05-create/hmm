@@ -66,9 +66,15 @@ export function languageRule(langs) {
 /* Within one session: is this student line a sign of being stuck (before the AI has judged it)? */
 const STUCK_RE = /(^|\b)(idk|i ?dunno|dunno|i don'?t know|no idea|not sure|no clue|je (ne )?sais pas|j'?sais pas|aucune id[ée]e|ma ?3reft(ch)?|ma ?n3ref(ch)?|ma fhemt(ch)?|لا أعرف|ما عرفت)\b|(just|please)?\s*(give|tell|show) me (the )?(answer|solution|result|derivative)|\bjust tell me\b|donne[- ]moi (la )?r[ée]ponse|3tini (l-)?jawab/i;
 export const looksStuck = (t = "") => STUCK_RE.test(String(t));
-const ASK_RE = /(give|tell|show) me (the )?(answer|solution|result|derivative)|\bjust (tell|give) me\b|\bwhat'?s the answer\b|donne[- ]moi (la )?(r[ée]ponse|solution)|dis[- ]moi (la )?(r[ée]ponse|solution)|3tini (l-?)?(jawab|7al)|gol(i|liya) (l-?)?(jawab|7al)/i;
+const ASK_RE = /(give|tell|show) me (the )?(answer|solution|result|derivative)|\bjust (tell|give) me\b|\bwhat'?s the answer\b|donne(z)?[- ]moi (la )?(r[ée]ponse|solution|d[ée]riv[ée]e)|dis(ez)?[- ]moi (la )?(r[ée]ponse|solution)|3tini (l-?)?(jawab|7al)|gol(i|liya) (l-?)?(jawab|7al)/i;
 export const asksForAnswer = (t = "") => ASK_RE.test(String(t));
 /* How many times this session the student asked for the answer (their own lines only). */
+/* Guard (engine v2): small models sometimes open by echoing or translating the student's request
+   ("Donnez-moi la réponse."). Socrates never asks for the answer, so such an opening sentence is dropped. */
+export function dropEcho(text = "") {
+  const m = String(text).match(/^\s*([^.!?]*[.!?])\s+([\s\S]+)$/);
+  return m && asksForAnswer(m[1]) ? m[2] : text;
+}
 export const answerRequests = (messages = []) => messages.filter((m) => m.role !== "assistant" && !/^(SESSION START|\[HINT )/.test(m.content || "") && asksForAnswer(m.content)).length;
 /* The AI's verdict on the latest student line. Read from the [[tag]] at the start of the reply, then META;
    if the model forgot both, judge from the student's words and how the reply opens. */

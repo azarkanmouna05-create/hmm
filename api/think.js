@@ -4,7 +4,7 @@
      (e.g. "never reveal the answer", the hint limit, which characters a course allows).
    - Model-agnostic: any OpenAI-compatible chat endpoint works. Default = Google Gemini.
      Swap provider by changing AI_BASE_URL / AI_MODEL / AI_API_KEY in Vercel; no code change. */
-import { CH, PACES, TONES, ENGINE_TONES, LEVELS, allowedChars, clampLevel, buildPrompt, buildPromptV1, parseReply, fallbackMeta, stepPlan, stepUsed, answerRequests, judgeProgress } from "../public/js/engine/engine.js";
+import { CH, PACES, TONES, ENGINE_TONES, LEVELS, allowedChars, clampLevel, buildPrompt, buildPromptV1, parseReply, fallbackMeta, stepPlan, stepUsed, answerRequests, judgeProgress, dropEcho } from "../public/js/engine/engine.js";
 
 import { authAndPolicy, chat, bad, aiConfigured } from "./_shared.js";
 
@@ -80,6 +80,8 @@ export async function think(body, policy, { temperature, debug = false } = {}) {
       meta = found ? { ...meta, note: fb.note, fallback: true } : fb;
     }
     if (engine === "v2") {
+      const cleaned = dropEcho(text);
+      if (cleaned !== text) { text = cleaned; meta = { ...meta, echoDropped: true }; }
       const lastUser = [...messages].reverse().find((m) => m.role !== "assistant")?.content || "";
       const v = judgeProgress(tag, meta.progress, String(lastUser), text);
       meta = { ...meta, progress: v.progress, progressSource: v.source };
