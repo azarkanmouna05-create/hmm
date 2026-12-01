@@ -49,7 +49,7 @@ export function render() {
 
     <h2 class="label-caps">Start a session</h2>
     <ul class="trio" aria-label="Start a session">
-      ${Object.entries(CH).map(([key, c]) => `<li><button data-free="${key}" aria-label="${c.name}: ${LINES[key]}">
+      ${Object.entries(CH).map(([key, c]) => `<li><button data-free="${key}" title="${LINES[key]}">
         <span class="trio__body trio__body--${key}"><b aria-hidden="true">${c.initial}</b><strong>${key === "rival" ? "Rival" : c.name}</strong><span>${SHORT[key]}</span></span></button></li>`).join("")}
     </ul>
 

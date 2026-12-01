@@ -92,7 +92,7 @@ export function render({ path }) {
         <button class="btn btn--sm btn--ghost" data-demo="professor"><span class="initial initial--sm initial--talmid" aria-hidden="true">S</span>Professor</button>
         <button class="btn btn--sm btn--ghost" data-demo="admin"><span class="initial initial--sm initial--rival" aria-hidden="true">A</span>Admin</button>
       </div>
-      <button type="button" class="link-btn" id="restart">↺ Start the demo over (fresh Mouna, default rules, new sample data)</button>
+      <button type="button" class="link-btn" id="restart">↺ Start the demo over (fresh student, default rules, new sample data)</button>
     </div>
   </section>`;
 
@@ -117,7 +117,7 @@ export function render({ path }) {
         catch (err) { msg(err.message); el.querySelectorAll("[data-demo]").forEach((x) => (x.disabled = false)); }
       }));
       $("#restart")?.addEventListener("click", async () => {
-        if (!ask("Start the demo over? Mouna goes back to the Learning Snapshot, rules go back to default, sample data is refreshed. Real students are not affected.")) return;
+        if (!ask("Start the demo over? The demo student starts fresh with the Learning Snapshot, rules go back to default, sample data is refreshed. Real students are not affected.")) return;
         $("#restart").disabled = true; msg("Restarting the demo…", true);
         try {
           const r = await fetch("/api/demo-reset", { method: "POST" });

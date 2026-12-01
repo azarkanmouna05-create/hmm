@@ -240,7 +240,7 @@ export function render({ path }) {
       function bindRetry() {
         $("#review")?.addEventListener("click", () => {
           const hints = s.msgs.map((m, i) => (m.label?.startsWith("asked for hint") ? s.msgs[i + 1]?.content : null)).filter(Boolean);
-          $("#why").innerHTML = engineBox(hints.length ? hints.map((h, i) => `<b>Hint ${i + 1}:</b> ${esc(h)}`).join("<br>") : "No hints used yet in this session.");
+          $("#why").innerHTML = engineBox(hints.length ? hints.map((h, i) => `<b>Hint ${i + 1}:</b> <span data-no-i18n>${esc(h)}</span>`).join("<br>") : "No hints used yet in this session.");
         });
         const b = $("#retry"); if (!b) return;
         b.onclick = () => {

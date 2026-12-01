@@ -28,7 +28,7 @@ export function pickCharacter(task) {
   const sheet = openSheet(task.course, `
     <p class="sheet__topic">${esc(task.topic)}</p>
     ${task.instructions ? `<p class="note__meta">${esc(task.instructions)}</p>` : ""}
-    <aside class="engine"><span class="note__cham" data-chameleon="30" style="width:30px"></span><div><span class="engine__label">Adaptive engine</span><br>Suggested: <b>${CH[s.k].name}</b>. ${esc(s.why)} You can switch.</div></aside>
+    <aside class="engine"><span class="note__cham" data-chameleon="30" style="width:30px"></span><div><span class="engine__label">Adaptive engine</span><br><span>Suggested:</span> <b>${CH[s.k].name}</b>. <span>${esc(s.why)}</span> <span>You can switch.</span></div></aside>
     <ul class="thinkers">${ok.map((k) => `<li class="thinker"><span class="initial initial--${k}" aria-hidden="true">${CH[k].initial}</span>
       <span class="thinker__text"><b>${CH[k].name}${k === s.k ? ' <span class="sample-label">· suggested</span>' : ""}</b><span>${CH[k].line}</span></span>
       <button class="btn btn--sm ${k === s.k ? "btn--ink" : "btn--ghost"}" data-k="${k}">Start</button></li>`).join("")}</ul>
