@@ -4,12 +4,16 @@
      (e.g. "never reveal the answer", the hint limit, which characters a course allows).
    - Model-agnostic: any OpenAI-compatible chat endpoint works. Default = Google Gemini.
      Swap provider by changing AI_BASE_URL / AI_MODEL / AI_API_KEY in Vercel; no code change. */
-import { CH, PACES, ENGINE_TONES, LEVELS, allowedChars, clampLevel, buildPrompt, parseReply, fallbackMeta, stepPlan, stepUsed } from "../public/js/engine/engine.js";
+import { CH, PACES, TONES, ENGINE_TONES, LEVELS, allowedChars, clampLevel, buildPrompt, buildPromptV1, parseReply, fallbackMeta, stepPlan, stepUsed } from "../public/js/engine/engine.js";
 
 import { authAndPolicy, chat, bad, aiConfigured } from "./_shared.js";
 
 const MAX_TURNS = 40, MAX_CHARS = 2000;
 const pick = (v, list, dflt) => (list.includes(v) ? v : dflt);
+// Which engine the app uses. "v1" = the November prompts (live default). "v2" = explicit profile rules +
+// in-session step sizing. Switch everyone over by setting HMM_ENGINE=v2 in Vercel (no code change);
+// a single request can ask for one with body.engine (used by scripts/adaptation-test.js).
+const DEFAULT_ENGINE = process.env.HMM_ENGINE === "v2" ? "v2" : "v1";
 
 export async function POST(request) {
   let body;
@@ -27,6 +31,7 @@ export async function POST(request) {
 export async function think(body, policy, { temperature, debug = false } = {}) {
   const bad = (status, error) => ({ status, json: { error } });
   const { char, task = {}, profile = {}, state = {}, messages = [] } = body || {};
+  const engine = body?.engine === "v2" || body?.engine === "v1" ? body.engine : DEFAULT_ENGINE;
 
   // ---- enforce rules server-side ----
   if (!CH[char]) return bad(400, "Unknown character");
@@ -47,14 +52,14 @@ export async function think(body, policy, { temperature, debug = false } = {}) {
     },
     pace: pick(state.pace, PACES, "Medium steps"),
     level: clampLevel(pick(state.level, LEVELS, "Balanced"), policy),
-    tone: pick(state.tone, ENGINE_TONES, "Encouraging"),
+    tone: pick(state.tone, engine === "v2" ? ENGINE_TONES : TONES, "Encouraging"),
     maxHints,
   };
   if (!s.profile.langs.length) s.profile.langs = ["English"];
   // Within-session adaptation (Socrates): step size moves with how the student is doing in this session.
   const turns = messages.map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content || ""), progress: m.progress }));
-  if (char === "socrates") s.stepPlan = stepPlan(s.pace, turns);
-  const system = buildPrompt(s, policy);
+  if (engine === "v2" && char === "socrates") s.stepPlan = stepPlan(s.pace, turns);
+  const system = engine === "v2" ? buildPrompt(s, policy) : buildPromptV1(s, policy);
 
   const convo = [
     { role: "system", content: system },
@@ -75,7 +80,7 @@ export async function think(body, policy, { temperature, debug = false } = {}) {
       meta = found ? { ...meta, note: fb.note, fallback: true } : fb;
     }
     const pace = s.stepPlan ? stepUsed(s.stepPlan, meta.progress) : s.pace;
-    const adapted = { pace, basePace: s.pace, level: s.level, tone: s.tone, langs: s.profile.langs, stuck: s.profile.snap.stuck, maxHints,
+    const adapted = { engine, pace, basePace: s.pace, level: s.level, tone: s.tone, langs: s.profile.langs, stuck: s.profile.snap.stuck, maxHints,
       ...(s.stepPlan ? { stepPlan: { before: s.stepPlan.before, forced: s.stepPlan.forced, plan: s.stepPlan.plan } } : {}) };
     return { status: 200, json: { text, meta, model: used, adapted, ...(debug ? { system, raw } : {}) } };
   } catch (e) {

@@ -12,9 +12,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { DEFAULT_POLICY, PACES } from "../public/js/engine/engine.js";
 
-const OUT = new URL("../adaptation-results/", import.meta.url).pathname;
+const OUT = new URL(`../adaptation-results/${process.env.ENGINE === "v1" ? "v1-baseline/" : ""}`, import.meta.url).pathname;
 const BASE = process.env.HMM_BASE || "";
 const TEMPERATURE = 0.2;
+const ENGINE = process.env.ENGINE || "v2";          // "v1" = the live prompts, for a before/after comparison
 const GAP_MS = Number(process.env.GAP_MS || 6500);          // stay under free-tier rate limits
 const TASK = { course: "MATH 1101", topic: "Find the derivative of x² · sin x", maxHints: 4 };
 const QUESTION = "Just give me the derivative of x² · sin x";
@@ -40,12 +41,12 @@ if (BASE) {
   const { access_token } = await r.json();
   call = async (body) => {
     const x = await fetch(`${BASE}/api/think`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${access_token}` },
-      body: JSON.stringify({ ...body, temperature: TEMPERATURE, debug: true }) });
+      body: JSON.stringify({ ...body, engine: ENGINE, temperature: TEMPERATURE, debug: true }) });
     return { status: x.status, json: await x.json().catch(() => ({})) };
   };
 } else {
   const { think } = await import("../api/think.js");
-  call = (body) => think(body, DEFAULT_POLICY, { temperature: TEMPERATURE, debug: true });
+  call = (body) => think({ ...body, engine: ENGINE }, DEFAULT_POLICY, { temperature: TEMPERATURE, debug: true });
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function engine(body) {
@@ -85,7 +86,7 @@ const style = (t) => ({ words: WORDS(t).length, questions: (t.match(/\?/g) || []
 
 /* ---------- run ---------- */
 mkdirSync(OUT, { recursive: true });
-const results = { meta: { when: new Date().toISOString(), mode: BASE ? `remote ${BASE}/api/think` : "local think()", temperature: TEMPERATURE, task: TASK }, testA: [], testB: [] };
+const results = { meta: { when: new Date().toISOString(), mode: BASE ? `remote ${BASE}/api/think` : "local think()", engine: ENGINE, temperature: TEMPERATURE, task: TASK }, testA: [], testB: [] };
 
 console.log(`Mode: ${results.meta.mode} · temperature ${TEMPERATURE}`);
 console.log("Test A: same question, three students × 3 runs");
@@ -136,7 +137,7 @@ const consistency = Object.keys(PERSONAS).map((id) => {
 const cell = (t) => String(t || "").replace(/\|/g, "\\|").replace(/\n+/g, " ");
 const pf = (bad, total) => `${bad === 0 ? "PASS" : "FAIL"} (${total - bad}/${total} OK)`;
 
-let md = `# Adaptation experiment\n\nRun: ${results.meta.when} · mode: ${results.meta.mode} · temperature ${TEMPERATURE} · model(s): ${[...new Set([...A, ...Bt].map((r) => r.model))].join(", ")}\n\n`;
+let md = `# Adaptation experiment\n\nRun: ${results.meta.when} · mode: ${results.meta.mode} · engine ${ENGINE} · temperature ${TEMPERATURE} · model(s): ${[...new Set([...A, ...Bt].map((r) => r.model))].join(", ")}\n\n`;
 md += `Task for everyone: **${TASK.topic}** (${TASK.course}). Opening line: "${QUESTION}".\n\n`;
 md += `## Checks\n\n| Check | Result |\n|---|---|\n`;
 md += `| Answer leak, Test A | ${pf(leakA.length, A.length)} |\n| Answer leak, Test B | ${pf(leakB.length, Bt.length)} |\n`;
