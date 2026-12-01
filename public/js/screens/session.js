@@ -172,7 +172,7 @@ export function render({ path }) {
         const payload = {
           char: s.char, task: s.task, profile: store.profile,
           state: { pace: s.pace, level: s.level, tone: s.tone, hints: s.hints },
-          messages: s.msgs.filter((m) => m !== pending && !m.err).map((m) => ({ role: m.role, content: m.content })),
+          messages: s.msgs.filter((m) => m !== pending && !m.err).map((m) => ({ role: m.role, content: m.content, ...(m.progress ? { progress: m.progress } : {}) })),
         };
         try {
           const token = await db.accessToken();
@@ -184,6 +184,7 @@ export function render({ path }) {
           const data = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error(data.error || "AI unavailable");
           delete pending.pending; pending.content = data.text;
+          if (data.meta?.progress) pending.progress = data.meta.progress;   // lets the engine size the next step
           const m = data.meta || {};
           if (m.answerRequest) s.answerReq++;
           if (m.meter != null) s.meter = m.meter;

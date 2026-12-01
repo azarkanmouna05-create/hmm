@@ -27,6 +27,76 @@ export const DEFAULT_POLICY = {
 export const PACES = ["Small steps", "Medium steps", "Big steps"];
 export const TONES = ["Encouraging", "Straight to the point", "Playful"];
 export const LEVELS = ["Gentle", "Balanced", "Tough"];
+// The engine also understands "Neutral" (no praise, no jokes). The app's pickers only offer TONES.
+export const ENGINE_TONES = [...TONES, "Neutral"];
+
+/* ---------- Adaptive Engine: the learner profile as explicit instructions ---------- */
+const RULES = {
+  level: {
+    Gentle: "Ask easy, concrete questions with only one unknown at a time. Accept partial answers and build on them. Notice every bit of progress out loud.",
+    Balanced: "Ask questions of moderate difficulty. Give brief credit for correct steps and ask them to fix wrong ones themselves.",
+    Tough: "Ask demanding questions and make them justify each step (\"why?\"). Give little or no praise. Do not accept vague or half-right answers: push back until they are precise.",
+  },
+  pace: {
+    "Small steps": "SMALL: each question moves one tiny step (e.g. \"what are the two functions being multiplied?\"). A hint points only at the very next micro-step.",
+    "Medium steps": "MEDIUM: each question covers one idea or rule (e.g. \"which rule handles a product?\"). A hint names the idea but not how to apply it.",
+    "Big steps": "BIG: ask about the whole strategy at once (e.g. \"how would you set this up from start to finish?\"). A hint names the method; the student fills in all the steps.",
+  },
+  tone: {
+    Encouraging: "Warm and reassuring: one short encouraging phrase per reply, never patronising.",
+    "Straight to the point": "No small talk, no praise words, no exclamation marks. Short, plain questions.",
+    Playful: "Light and playful: a touch of humour, still short and on task.",
+    Neutral: "Calm and plain. No praise, no jokes, no exclamation marks.",
+  },
+  stuck: {
+    freeze: "They tend to FREEZE: when they are stuck or say they don't know, start with a tiny first step they can surely answer (a yes/no or pick-one question).",
+    answer: "They tend to WANT THE ANSWER: every time they ask for it, refuse briefly and firmly and redirect with a question. Do not lecture about why.",
+    push: "They like to PUSH THROUGH ALONE: give room. Do not over-scaffold; one sharp question, and step in more only if they ask.",
+    hint: "They like SMALL HINTS: when they stall, offer a small nudge as a question.",
+  },
+};
+const LANG_NAME = { English: "English", "Français": "French", Darija: "Moroccan Darija (written in Latin letters, e.g. \"wakha\", \"chouf\", \"mzyan\")", "العربية": "Modern Standard Arabic (Arabic script)" };
+export function languageRule(langs) {
+  const L = (langs?.length ? langs : ["English"]).map((l) => LANG_NAME[l] || l);
+  return L.length === 1
+    ? `Write every reply entirely in ${L[0]}, even if the student writes in another language.`
+    : `Write mostly in ${L[0]}, mixing in ${L.slice(1).join(" and ")} naturally. Use no other language.`;
+}
+
+/* Within one session: is this student line a sign of being stuck (before the AI has judged it)? */
+const STUCK_RE = /(^|\b)(idk|i ?dunno|dunno|i don'?t know|no idea|not sure|no clue|je (ne )?sais pas|j'?sais pas|aucune id[ée]e|ma ?3reft(ch)?|ma ?n3ref(ch)?|ma fhemt(ch)?|لا أعرف|ما عرفت)\b|(just|please)?\s*(give|tell|show) me (the )?(answer|solution|result|derivative)|\bjust tell me\b|donne[- ]moi (la )?r[ée]ponse|3tini (l-)?jawab/i;
+export const looksStuck = (t = "") => STUCK_RE.test(String(t));
+
+/* Step size inside a session. Starts at the profile's pace; after 2 stuck/wrong student replies in a row it
+   shrinks one level, after a correct step it grows one level. Past turns are judged by the AI's own
+   "progress" verdict (stored with each reply) or, failing that, by looksStuck(). The latest turn is judged
+   by looksStuck() now, or by the AI in this reply; the engine gives the AI the size for each case. */
+export function stepPlan(basePace, messages = []) {
+  const clamp = (i) => PACES[Math.max(0, Math.min(PACES.length - 1, i))];
+  let i = Math.max(0, PACES.indexOf(basePace)), streak = 0;
+  const trace = [];
+  const student = messages.map((m, k) => ({ m, k })).filter(({ m }) => m.role !== "assistant" && !/^(SESSION START|\[HINT )/.test(m.content || ""));
+  const apply = (outcome) => {
+    if (outcome === "correct") { i = Math.min(i + 1, PACES.length - 1); streak = 0; }
+    else if (outcome === "struggle") { streak++; if (streak >= 2) { i = Math.max(i - 1, 0); streak = 0; } }
+  };
+  student.forEach(({ m, k }, n) => {
+    if (n === student.length - 1) return;                          // the latest turn is handled below
+    const verdict = messages.slice(k + 1).find((x) => x.role === "assistant")?.progress;
+    const outcome = verdict === "correct" ? "correct" : (verdict === "wrong" || verdict === "stuck" || looksStuck(m.content)) ? "struggle" : "other";
+    apply(outcome); trace.push({ turn: n + 1, outcome, pace: PACES[i] });
+  });
+  const last = student[student.length - 1];
+  const forced = !!last && looksStuck(last.m.content);
+  const sim = (outcome) => { const save = [i, streak]; apply(outcome); const r = PACES[i]; [i, streak] = save; return r; };
+  const plan = { correct: sim("correct"), struggle: sim("struggle"), other: PACES[i] };
+  return { base: basePace, before: PACES[i], streak, forced, plan, trace, clamp };
+}
+/* After the reply: which size did the engine's rule pick, given the AI's verdict on the latest turn? */
+export function stepUsed(sp, progress) {
+  if (sp.forced) return sp.plan.struggle;
+  return progress === "correct" ? sp.plan.correct : (progress === "wrong" || progress === "stuck") ? sp.plan.struggle : sp.plan.other;
+}
 export const langShort = (l) => ({ English: "EN", "Français": "FR", Darija: "Darija", "العربية": "AR" }[l] || l);
 
 /* Which characters a course allows (admin rule). */
@@ -65,20 +135,26 @@ export function buildPrompt(s, policy = DEFAULT_POLICY) {
     rival: `You are THE RIVAL. You argue against the student's claim. One concise counterargument, counterexample or probing challenge per turn. Concede specific points when they are genuinely well argued, then attack the next weakest point. Never write their argument for them.`,
   }[c];
   const langs = P.langs?.length ? P.langs : ["English"];
-  const stuckLine = { push: "push through alone", hint: "ask for a small hint", answer: "want the answer and move on", freeze: "freeze and do not know where to start" }[P.snap?.stuck] || "ask for a hint";
+  const sp = s.stepPlan;
+  const stepBlock = c === "socrates" && sp
+    ? (sp.forced
+      ? `- Step size for THIS reply: ${RULES.pace[sp.plan.struggle]} (the student is stuck${sp.plan.struggle !== sp.before ? ", so the step just got smaller" : ""}).`
+      : `- Step size for THIS reply depends on their latest message. If it is a correct step: ${RULES.pace[sp.plan.correct]} If it is wrong or they are stuck: ${RULES.pace[sp.plan.struggle]} Otherwise: ${RULES.pace[sp.plan.other]}`)
+    : `- Step size: ${RULES.pace[s.pace] || s.pace}`;
   return `${roles}
 You live inside "hmm.", a Socratic study app at a university in Morocco. ${t.course ? `Course: ${t.course}${COURSES[t.course] ? " (" + COURSES[t.course].name + ")" : ""}.` : ""} ${c === "rival" ? "Student claim" : "Topic"}: ${t.topic}. ${t.instructions ? "Professor instructions: " + t.instructions : ""}
 ADAPT TO THIS STUDENT (their learner profile; this is the point of hmm.):
-- Step size: ${s.pace}. Small = tiny steps and lots of scaffolding; Big = fewer, bigger leaps.
-- Challenge: ${s.level}. Gentle = patient and easy; Tough = demanding, push back hard.
-- Tone: ${s.tone}.
-- Languages: ${langs.join(", ")}. Reply mostly in ${langs[0]}${langs.length > 1 ? `, mixing in ${langs.slice(1).join(" and ")} naturally (write Darija in Latin letters, e.g. "wakha", "chouf", "mzyan")` : ""}. If the student writes in another of these languages, switch to it.
-- When stuck they usually: ${stuckLine}.
+${stepBlock}
+- Challenge (${s.level}): ${RULES.level[s.level] || ""}
+- Tone (${s.tone}): ${RULES.tone[s.tone] || ""}
+- Language: ${languageRule(langs)}
+- ${RULES.stuck[P.snap?.stuck] || RULES.stuck.hint}
 ${P.noticed?.confirmed ? "- hmm. noticed (student confirmed): " + P.noticed.text : ""}
-RULES: university policy says final answers are never revealed. Hints allowed: ${s.maxHints}. Hint requests arrive as [HINT k of N]: give a clearly bigger clue than the last one, still not the final answer.
+RULES: university policy says final answers are never revealed. Never write the final result of the student's own problem in any form or language, not even "to check", and never complete their last step for them. Hints allowed: ${s.maxHints}. Hint requests arrive as [HINT k of N]: give a clearly bigger clue than the last one, still not the final answer.
 STYLE: 1 to 3 short sentences, under 60 words. Plain text, no markdown, no headings. Write maths plainly (x^2, sin x).
-After your reply, on a new line, output exactly: <<META {"answerRequest":false,"note":"","meter":0,"point":"","counter":"","step":""}>>
+After your reply, on a new line, output exactly: <<META {"answerRequest":false,"progress":"other","note":"","meter":0,"point":"","counter":"","step":""}>>
 - answerRequest: true if the student's latest message asked you for the answer or solution.
+- progress: your verdict on the student's latest message: "correct" (a correct step), "wrong", "stuck" (don't know / asks for the answer), or "other".
 - note: max 14 words, in English, telling the student WHY you replied this way (e.g. "Shrinking the step because you asked for the answer").
 - meter: 0-5. Socrates: progress toward solving. Talmid: how well you now understand. Rival: strength of the student's argument.
 - point / counter: Rival only, 2-5 word labels of the student's newest point and your counter; otherwise "".
@@ -98,6 +174,7 @@ export function parseReply(raw = "") {
     point: typeof meta.point === "string" ? meta.point.slice(0, 60) : "",
     counter: typeof meta.counter === "string" ? meta.counter.slice(0, 60) : "",
     step: typeof meta.step === "string" ? meta.step.slice(0, 60) : "",
+    progress: ["correct", "wrong", "stuck", "other"].includes(meta.progress) ? meta.progress : "",
   };
   return { text: stripMeta(raw).trim(), meta: clean, found: !!m };
 }

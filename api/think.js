@@ -4,7 +4,7 @@
      (e.g. "never reveal the answer", the hint limit, which characters a course allows).
    - Model-agnostic: any OpenAI-compatible chat endpoint works. Default = Google Gemini.
      Swap provider by changing AI_BASE_URL / AI_MODEL / AI_API_KEY in Vercel; no code change. */
-import { CH, PACES, TONES, LEVELS, allowedChars, clampLevel, buildPrompt, parseReply, fallbackMeta } from "../public/js/engine/engine.js";
+import { CH, PACES, ENGINE_TONES, LEVELS, allowedChars, clampLevel, buildPrompt, parseReply, fallbackMeta, stepPlan, stepUsed } from "../public/js/engine/engine.js";
 
 import { authAndPolicy, chat, bad, aiConfigured } from "./_shared.js";
 
@@ -14,11 +14,19 @@ const pick = (v, list, dflt) => (list.includes(v) ? v : dflt);
 export async function POST(request) {
   let body;
   try { body = await request.json(); } catch { return bad(400, "Bad JSON"); }
-  const { char, task = {}, profile = {}, state = {}, messages = [] } = body || {};
-
   const auth = await authAndPolicy(request);
   if (!auth.ok) return bad(401, "Please sign in again.");
-  const policy = auth.policy;
+  // Optional, for scripts/adaptation-test.js: a fixed temperature (0–1) and the exact prompt used. The app sends neither.
+  const t = Number(body?.temperature);
+  const out = await think(body, auth.policy, { temperature: Number.isFinite(t) ? Math.min(1, Math.max(0, t)) : undefined, debug: body?.debug === true });
+  return Response.json(out.json, { status: out.status });
+}
+
+/* The whole engine turn, without HTTP: validate → build the adapted prompt → ask the AI → read the reply.
+   The app (POST above) and scripts/adaptation-test.js both call this. `debug` returns the exact prompt. */
+export async function think(body, policy, { temperature, debug = false } = {}) {
+  const bad = (status, error) => ({ status, json: { error } });
+  const { char, task = {}, profile = {}, state = {}, messages = [] } = body || {};
 
   // ---- enforce rules server-side ----
   if (!CH[char]) return bad(400, "Unknown character");
@@ -39,21 +47,25 @@ export async function POST(request) {
     },
     pace: pick(state.pace, PACES, "Medium steps"),
     level: clampLevel(pick(state.level, LEVELS, "Balanced"), policy),
-    tone: pick(state.tone, TONES, "Encouraging"),
+    tone: pick(state.tone, ENGINE_TONES, "Encouraging"),
     maxHints,
   };
   if (!s.profile.langs.length) s.profile.langs = ["English"];
+  // Within-session adaptation (Socrates): step size moves with how the student is doing in this session.
+  const turns = messages.map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content || ""), progress: m.progress }));
+  if (char === "socrates") s.stepPlan = stepPlan(s.pace, turns);
+  const system = buildPrompt(s, policy);
 
   const convo = [
-    { role: "system", content: buildPrompt(s, policy) },
+    { role: "system", content: system },
     ...messages.map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content || "").slice(0, MAX_CHARS) })),
   ];
 
   if (!aiConfigured()) return bad(503, "AI is not configured (missing AI_API_KEY).");
 
   try {
-    const r = await chat(convo);
-    if (!r.ok) return Response.json({ error: `AI provider error ${r.status}`, detail: r.detail, tried: r.tried }, { status: 502 });
+    const r = await chat(convo, temperature != null ? { temperature } : {});
+    if (!r.ok) return { status: 502, json: { error: `AI provider error ${r.status}`, detail: r.detail, tried: r.tried } };
     const used = r.model, raw = r.text;
     let { text, meta, found } = parseReply(raw);
     if (!text) return bad(502, "Empty reply");
@@ -62,7 +74,10 @@ export async function POST(request) {
       const fb = fallbackMeta(String(lastUser), s);
       meta = found ? { ...meta, note: fb.note, fallback: true } : fb;
     }
-    return Response.json({ text, meta, model: used, adapted: { pace: s.pace, level: s.level, tone: s.tone, maxHints } });
+    const pace = s.stepPlan ? stepUsed(s.stepPlan, meta.progress) : s.pace;
+    const adapted = { pace, basePace: s.pace, level: s.level, tone: s.tone, langs: s.profile.langs, stuck: s.profile.snap.stuck, maxHints,
+      ...(s.stepPlan ? { stepPlan: { before: s.stepPlan.before, forced: s.stepPlan.forced, plan: s.stepPlan.plan } } : {}) };
+    return { status: 200, json: { text, meta, model: used, adapted, ...(debug ? { system, raw } : {}) } };
   } catch (e) {
     return bad(504, "AI timed out");
   }
