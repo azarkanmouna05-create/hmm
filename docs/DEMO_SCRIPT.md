@@ -4,7 +4,7 @@ A tap-by-tap path through all 8 user stories. Each step says **what to tap** and
 The words you say are yours to write; the right column is only a cue.
 
 **Before you present**
-1. Open **hmm-lilac-xi.vercel.app** → login screen → **↺ Start the demo over**. This gives a fresh Mouna, Ines with
+1. Open **fromhmmtoaha.vercel.app** → login screen → **↺ Start the demo over**. This gives a fresh Mouna, Ines with
    her history, the default rules, and fresh sample data.
 2. Optional: install it on your phone (Add to Home Screen) and mirror the phone.
 3. Put the join codes on a slide: `CALC-7Q2K` · `MICRO-4M8T` · `SAD-9H3P`.

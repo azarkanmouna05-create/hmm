@@ -3,6 +3,8 @@
 A Socratic AI study companion. The AI never gives the final answer. It asks until the student gets there.
 Systems Analysis semester project (AUI), built as an installable web app (PWA).
 
+**Live app:** [fromhmmtoaha.vercel.app](https://fromhmmtoaha.vercel.app). Open it on a phone and use *Add to Home Screen* to install it. The old address, hmm-lilac-xi.vercel.app, still works.
+
 ## Run it on your computer
 You need [Node.js](https://nodejs.org) (LTS). Then, in this folder:
 
