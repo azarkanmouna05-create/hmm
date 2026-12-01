@@ -64,26 +64,35 @@ export async function demoSignIn(role) {
    (demo.<role>.<random>@aui.ma, random password), created by the phone itself. It is remembered under
    "hmmdemo." (not "hmm.") so signing out keeps it; "Start fresh on this phone" forgets it.
    The presenter's phone (opened once with #/login?presenter) uses the shared demo accounts instead. */
-const COPY_KEY = (role) => "hmmdemo.copy." + role;
+export const isCopy = () => !!cache.get("account", null)?.clone;
+const SANDBOX = "hmmdemo.sandbox";
 export const isPresenter = () => { try { return localStorage.getItem("hmmdemo.presenter") === "1"; } catch { return false; } };
 export function setPresenter(on) { try { on ? localStorage.setItem("hmmdemo.presenter", "1") : localStorage.removeItem("hmmdemo.presenter"); } catch {} }
-export function forgetDemoCopies() { try { Object.keys(localStorage).filter((k) => k.startsWith("hmmdemo.copy.")).forEach((k) => localStorage.removeItem(k)); } catch {} }
+export function forgetDemoCopies() { try { localStorage.removeItem(SANDBOX); } catch {} }
+// One sandbox per phone: its student, returning student, professor and admin share it (and the admin's rules).
 export async function demoCopySignIn(role) {
   if (!client) throw new Error("The database isn’t connected yet.");
-  let saved = null; try { saved = JSON.parse(localStorage.getItem(COPY_KEY(role)) || "null"); } catch {}
-  if (saved?.email) { const { error } = await client.auth.signInWithPassword(saved); if (!error) return; }
   const rand = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
-  const acct = { email: `demo.${role}.${rand(12)}@aui.ma`, password: rand(24) };
+  let box = null; try { box = JSON.parse(localStorage.getItem(SANDBOX) || "null"); } catch {}
+  if (!box?.id) { box = { id: rand(12), pw: rand(24) }; try { localStorage.setItem(SANDBOX, JSON.stringify(box)); } catch {} }
+  const acct = { email: `demo.${role}.${box.id}@aui.ma`, password: box.pw };
+  if (!(await client.auth.signInWithPassword(acct)).error) return checkCopy(role);
   const { data, error } = await client.auth.signUp(acct);
   if (error) throw friendly(error);
   if (!data?.session) {
     const r = await client.auth.signInWithPassword(acct);
     if (r.error) throw new Error("Couldn’t open your demo account. Try again in a moment.");
   }
-  // Until migration 007 runs, a new copy is a plain student (no demo courses): fall back to the shared demo account.
+  return checkCopy(role);
+}
+// Until migration 007 runs, a new copy is a plain account: fall back to the shared demo account, and give this
+// phone a new sandbox so it gets real copies once the migration is in.
+async function checkCopy(role) {
   const { data: acc } = await client.rpc("my_account");
-  if (!acc?.demo) { await client.auth.signOut(); return demoSignIn(role); }
-  try { localStorage.setItem(COPY_KEY(role), JSON.stringify(acct)); } catch {}
+  if (acc?.clone) { cache.set("account", acc); return; }
+  forgetDemoCopies(); await client.auth.signOut();
+  if (role === "admin") throw new Error("The admin demo isn’t ready yet. Try New student or Professor.");   // never hand out the shared admin
+  return demoSignIn(role);
 }
 export async function signOut() { await client?.auth.signOut(); cache.clear(); }
 
@@ -113,7 +122,9 @@ export async function myAccount() {
 }
 export async function getPolicy() {
   if (!client) return DEFAULT_POLICY;
-  const { data } = await client.from("policy").select("*").eq("id", 1).maybeSingle();
+  // my_policy (migration 007): a demo phone's own copy of the rules, or the real rules. Older databases: the table.
+  let { data, error } = await client.rpc("my_policy");
+  if (error || !data) ({ data } = await client.from("policy").select("*").eq("id", 1).maybeSingle());
   if (!data) return cache.get("policy", DEFAULT_POLICY);
   const p = { chars: data.chars, maxHints: data.max_hints, minGroup: data.min_group, retention: data.retention,
     challengeMin: data.challenge_min, challengeMax: data.challenge_max, langs: data.langs };
@@ -210,7 +221,8 @@ export async function updatePolicy(p) {
   const row = { chars: p.chars, max_hints: p.maxHints, min_group: p.minGroup, retention: p.retention,
     challenge_min: p.challengeMin, challenge_max: p.challengeMax, langs: p.langs, updated_at: new Date().toISOString() };
   if (p.allowedDomains) row.allowed_domains = p.allowedDomains;
-  const { error } = await client.from("policy").update(row).eq("id", 1);
+  // An admin copy on a classmate's phone saves only its own phone's rules (migration 007).
+  const { error } = isCopy() ? await client.rpc("update_my_policy", { p: row }) : await client.from("policy").update(row).eq("id", 1);
   if (error) throw new Error(error.message);
   cache.set("policy", p);
 }

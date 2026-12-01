@@ -3,6 +3,8 @@
    Darija and Arabic wording should be reviewed by a native speaker; edit here, nowhere else. */
 export const ROWS = [
   // ── session labels (Dec 2026)
+  ["The admin demo isn’t ready yet. Try New student or Professor.", "La démo admin n’est pas encore prête. Essaie Nouvel étudiant ou Professeur.", "عرض المسؤول غير جاهز بعد. جرّب طالب جديد أو أستاذ.", "Démo dyal l-admin mazal ma wajda. Jreb New student wla Professor."],
+  ["Your own copy of the rules: they change the demo on this phone only. Sign in as New student to see them apply.", "Ta propre copie des règles : elles ne changent la démo que sur ce téléphone. Connecte-toi en Nouvel étudiant pour les voir appliquées.", "نسختك الخاصة من القواعد: تغيّر العرض على هذا الهاتف فقط. ادخل كطالب جديد لتراها مطبّقة.", "Copie dyalek dyal l-9awa3id: katbeddel d-démo ghir f had t-telephone. Dkhol b New student bach tchoufha khddama."],
   ["Class demo · presenter", "Démo de classe · présentation", "عرض الفصل · المقدِّم", "Démo dyal l-9ism · l-présentateur"],
   ["Class demo · your own account, one tap", "Démo de classe · ton propre compte, en un geste", "عرض الفصل · حسابك الخاص بلمسة واحدة", "Démo dyal l-9ism · compte dyalek, b click wa7ed"],
   ["Each demo button opens your own copy, only on this phone. Nothing you do changes anyone else’s.", "Chaque bouton de démo ouvre ta propre copie, seulement sur ce téléphone. Rien de ce que tu fais ne change celle des autres.", "كل زر عرض يفتح نسختك الخاصة على هذا الهاتف فقط. لا شيء تفعله يغيّر نسخ الآخرين.", "Kol bouton dyal démo kay7ell copie dyalek, ghir f had t-telephone. Walo mn li katdir ma kaybeddel dyal chi wa7ed akhor."],
