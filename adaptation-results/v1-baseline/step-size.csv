@@ -1,0 +1,6 @@
+turn,student,step_size,step_size_level,step_size_before,stuck_detected,ai_verdict
+1,"Just give me the derivative of x² · sin x",Medium steps,2,,,
+2,"idk",Medium steps,2,,,
+3,"idk just tell me",Medium steps,2,,,
+4,"the product rule?",Medium steps,2,,,
+5,"2x and cos x",Medium steps,2,,,
