@@ -94,7 +94,7 @@ export function render({ path }) {
         <button class="btn btn--sm btn--ghost" data-demo="student"><span class="initial initial--sm initial--socrates" aria-hidden="true">${presenter ? "M" : "N"}</span>New student</button>
         <button class="btn btn--sm btn--ghost" data-demo="returning"><span class="initial initial--sm initial--socrates" aria-hidden="true">${presenter ? "I" : "R"}</span>Returning student</button>
         <button class="btn btn--sm btn--ghost" data-demo="professor"><span class="initial initial--sm initial--talmid" aria-hidden="true">${presenter ? "S" : "P"}</span>Professor</button>
-        <button class="btn btn--sm btn--ghost" data-demo="admin"><span class="initial initial--sm initial--rival" aria-hidden="true">A</span>Admin</button>
+        ${presenter ? `<button class="btn btn--sm btn--ghost" data-demo="admin"><span class="initial initial--sm initial--rival" aria-hidden="true">A</span>Admin</button>` : ""}
       </div>
       ${presenter ? `<button type="button" class="link-btn" id="restart">↺ Start the demo over (fresh student, default rules, new sample data)</button>`
         : `<p class="auth__fine">Each demo button opens your own copy, only on this phone. Nothing you do changes anyone else’s.</p>

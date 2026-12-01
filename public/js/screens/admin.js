@@ -36,7 +36,7 @@ export function dashboard() {
   <section class="feed">
     <div id="dash" class="cards"><p class="note__meta">Loading…</p></div>
     <p class="note__meta">Anonymized: no individual student data.</p>
-    <details class="more" ${db.isCopy() ? "hidden" : ""}><summary>Demo tools</summary>
+    <details class="more"><summary>Demo tools</summary>
       <div class="btn-row"><button class="btn btn--sm btn--ghost" id="retain">Apply data retention now</button><button class="btn btn--sm btn--ghost" id="reset">Reset demo (rules + sample data)</button></div>
       <p class="auth__msg" id="msg" role="status"></p></details>
   </section>${tabs("dash")}`;
@@ -105,12 +105,12 @@ export function rules() {
     <h2 class="label-caps">Adaptation limits</h2>
     <div class="setrow"><span>Challenge range</span><span class="num-wrap"><select id="cmin">${LEVELS.map((l) => `<option ${l === p.challengeMin ? "selected" : ""}>${l}</option>`).join("")}</select> – <select id="cmax">${LEVELS.map((l) => `<option ${l === p.challengeMax ? "selected" : ""}>${l}</option>`).join("")}</select></span></div>
     <div class="setrow setrow--wrap"><span>Languages</span><div class="seg-pick">${ALL_LANGS.map((l) => `<button type="button" class="seg-pick__btn ${p.langs.includes(l) ? "is-on" : ""}" data-l="${esc(l)}">${p.langs.includes(l) ? "✓ " : ""}${esc(l)}</button>`).join("")}</div></div>
-    ${engineBox(db.isCopy() ? "Your own copy of the rules: they change the demo on this phone only. Sign in as New student to see them apply." : "Sets the boundaries hmm. adapts within, for every course.")}
+    ${engineBox("Sets the boundaries hmm. adapts within, for every course.")}
     <p class="note__meta">Changes stay pending until you save. You will be asked to confirm.</p>
     <button class="btn btn--ink auth__submit" id="save">Save changes</button>
     <p class="auth__msg" id="msg" role="status"></p>
 
-    <details class="more" ${db.isCopy() ? "hidden" : ""}><summary>Courses, professors and sign-up</summary>
+    <details class="more"><summary>Courses, professors and sign-up</summary>
       <label class="field">Who can sign up (email domains, comma-separated)<input id="doms" value=""></label>
       <ul class="cards">${courses.map((c) => `<li class="note__meta"><b data-no-i18n style="color:var(--ink)">${esc(c.code)}</b> · ${esc(c.name)} · join code <b data-no-i18n style="color:var(--ink)">${esc(c.join_code)}</b> · <span data-teachers="${esc(c.code)}"></span></li>`).join("")}</ul>
       <form class="join" id="addCourse"><label>New course</label><span class="join__row"><input id="ncode" placeholder="BUS 2201" style="text-transform:none;letter-spacing:0"><input id="nname" placeholder="Marketing" style="text-transform:none;letter-spacing:0"><button class="btn btn--ink">Add</button></span></form>

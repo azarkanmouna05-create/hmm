@@ -25,14 +25,8 @@ export async function authAndPolicy(request) {
   const h = { apikey: SB_KEY, Authorization: `Bearer ${token}` };
   const u = await fetch(`${SB_URL}/auth/v1/user`, { headers: h, signal: AbortSignal.timeout(5000) }).catch(() => null);
   if (!u?.ok) return { ok: false };
-  // my_policy (migration 007): a demo phone's own copy of the rules, else the real rules. Older databases: the table.
-  let row = null;
-  const mp = await fetch(`${SB_URL}/rest/v1/rpc/my_policy`, { method: "POST", headers: { ...h, "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(5000) }).catch(() => null);
-  if (mp?.ok) row = await mp.json().catch(() => null);
-  if (!row) {
-    const pr = await fetch(`${SB_URL}/rest/v1/policy?id=eq.1&select=*`, { headers: h, signal: AbortSignal.timeout(5000) }).catch(() => null);
-    row = pr?.ok ? (await pr.json())[0] : null;
-  }
+  const pr = await fetch(`${SB_URL}/rest/v1/policy?id=eq.1&select=*`, { headers: h, signal: AbortSignal.timeout(5000) }).catch(() => null);
+  const row = pr?.ok ? (await pr.json())[0] : null;
   const policy = row ? { chars: row.chars, maxHints: row.max_hints, minGroup: row.min_group, retention: row.retention,
     challengeMin: row.challenge_min, challengeMax: row.challenge_max, langs: row.langs } : DEFAULT_POLICY;
   return { ok: true, policy };
