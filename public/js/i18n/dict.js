@@ -29,6 +29,7 @@ export const ROWS = [
   ["what was your aha?", "c’était quoi ton déclic ?", "ما كانت لحظة الفهم؟", "ach kan l-aha dyalek?"],
   ["only you can see these", "toi seul·e peux les voir", "أنت وحدك تراها", "ghir nta li katchoufhom"],
   ["Back to your notebook.", "Retour à ton carnet.", "عودة إلى دفترك.", "Rje3 l-kenach dyalek."],
+  ["Reflect on your last session", "Réfléchir à ta dernière séance", "تأمّل في جلستك الأخيرة", "Fekker f l-séance l-akhira dyalek"],
   ["a little more you, every session.", "un peu plus toi, à chaque séance.", "أنت أكثر قليلًا، في كل جلسة.", "chwiya ktar nta, f kol séance."],
   // ── navigation & common
   ["Home", "Accueil", "الرئيسية", "L-bdya"],
@@ -367,6 +368,7 @@ export const ROWS = [
 /* Sentences built from numbers and names. Each: [regex on the English text, {fr, ar, dar}] where values can use $1…$n.
    A value may also be a function (m, tr) => string, where tr() translates a captured piece recursively. */
 export const PATTERNS = [
+  [/^The class stalls most on “(.+)”\.$/, { fr: "La classe bloque surtout sur « $1 ».", ar: "يتعثّر الفصل أكثر في «$1».", dar: "L-9ism kayt7bes ktar f « $1 »." }],
   [/^due (.+)$/, { fr: "pour $1", ar: "التسليم $1", dar: "l-ajal $1" }],
   [/^Your last (.+) session felt hard \((\d)\/5\), so a guided start first\.$/, { fr: "Ta dernière séance de $1 était dure ($2/5), donc d’abord un départ guidé.", ar: "كانت جلستك الأخيرة في $1 صعبة ($2/5)، لذا نبدأ بتوجيه.", dar: "S-séance l-akhira dyal $1 kant s3iba ($2/5), dakchi 3lach nbdaw b tawjih." }],
   [/^(.+) is turned off for (.+) by your university\.$/, { fr: (m, tr) => `${tr(m[1])} est désactivé pour ${m[2]} par ton université.`, ar: (m, tr) => `${tr(m[1])} معطّل في ${m[2]} من طرف جامعتك.`, dar: (m, tr) => `${tr(m[1])} msdoud f ${m[2]} mn 3nd l-jami3a.` }],

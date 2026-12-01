@@ -69,11 +69,14 @@ function reflectNow() {
 }
 
 function history() {
+  const open = store.session && store.session.msgs?.some((m) => (m.role === "user" && !m.hidden) || (m.role === "assistant" && m.content && !m.pending)) ? store.session : null;
   const H = (store.profile.history || []).slice().reverse();
   const html = `
   <header class="apphead"><a class="icon-btn" href="#/" aria-label="Back">${icons.back}</a><h1 class="apphead__title">Reflect</h1><span></span></header>
   <section class="feed">
     <div class="lead"><h2 class="headline">Your reflections</h2><p class="lead__aside">only you can see these</p></div>
+    ${open ? `<a class="card-row" href="#/reflect/now"><span class="initial initial--${open.char}" aria-hidden="true">${CH[open.char].initial}</span>
+      <span class="card-row__text"><b>Reflect on your last session</b><span><span>${esc(CH[open.char].name)}</span> · <span data-no-i18n>${esc(open.task.topic || open.task.course || "")}</span></span></span><span class="card-row__end" aria-hidden="true">›</span></a>` : ""}
     <p class="dek">Only you can see these. Professors see class patterns, never your words.</p>
     ${H.length ? `<ul class="reflections">${H.map((h) => `
       <li><p class="note__meta"><b>${esc(CH[h.char]?.name || "")}</b>${esc(h.course || "Free session")} · ${new Date(h.ts).toLocaleDateString(locale(), { day: "numeric", month: "short" })} · confidence ${h.conf ?? "–"}/5</p>

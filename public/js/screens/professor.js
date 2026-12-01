@@ -134,6 +134,7 @@ export function insights({ path }) {
       const steps = (task?.steps?.length ? task.steps.map((s) => ({ label: s, n: (a.stuck.find((x) => x.label === s) || { n: 0 }).n })) : a.stuck.slice(0, 4))
         .map((s, i) => ({ label: s.label, short: `Step ${i + 1}`, value: Math.round(100 * s.n / total) }));
       const mv = moves(code, a);
+      const top = steps.reduce((x, y) => (!x || y.value > x.value ? y : x), null);
       el.querySelector("#ins").innerHTML = `
         ${a.includes_sample ? `<p class="sample-label">Includes sample data for the demo</p>` : ""}
         <div class="keynums">
@@ -141,11 +142,19 @@ export function insights({ path }) {
           <div><b>${a.avg_conf ?? "–"}/5</b><span>confidence</span></div>
           <div><b>${a.avg_hints ?? "–"}</b><span>hints / session</span></div>
         </div>
-        <h2 class="label-caps">Where the class got stuck</h2>
-        <div class="boxed">${columns(steps, { caption: "Where the class got stuck" })}
-          <ol class="step-key">${steps.map((s, i) => `<li><span>Step ${i + 1}</span> · <span data-no-i18n>${esc(s.label)}</span></li>`).join("")}</ol></div>
-        <h2 class="label-caps">Common misconceptions</h2>
-        <ul class="boxed list-lines">${(a.misconceptions || []).slice(0, 4).map((m) => `<li><span data-no-i18n>${esc(m.label)}</span> (${m.n} <span>students</span>)</li>`).join("") || `<li>Nothing yet.</li>`}</ul>
+        ${top ? `<p class="kicker" style="color:var(--muted)"><span>This week</span> · <span data-no-i18n>${esc(code)}</span></p>
+        <h2 class="headline headline--sm">The class stalls most on “${esc(top.label)}”.</h2>` : ""}
+        <article class="pinned pinned--orange"><span class="clip" aria-hidden="true"></span>
+          <h2 class="pinned__title">Where the class got stuck</h2>
+          <p class="pinned__sub"><span data-no-i18n>${esc(task ? task.topic : code)}</span> · ${a.students} <span>students</span></p>
+          <figure class="viz-cols stuck" aria-label="Where the class got stuck">${steps.map((s) => `
+            <div class="stuck__row ${s === top ? "is-top" : ""}"><div class="stuck__head"><span data-no-i18n>${esc(s.label)}</span><b>${s.value}%</b></div>
+              <span class="stuck__track" aria-hidden="true"><span style="width:${s.value}%"></span></span></div>`).join("") || `<p class="note__meta">Nothing yet.</p>`}</figure>
+        </article>
+        <article class="pinned pinned--orange">
+          <h2 class="pinned__title">Common misconceptions</h2>
+          <ol class="misc">${(a.misconceptions || []).slice(0, 4).map((m) => `<li><span>“<span data-no-i18n>${esc(m.label)}</span>”</span><small>${m.n} <span>students</span></small></li>`).join("") || `<li>Nothing yet.</li>`}</ol>
+        </article>
         <h2 class="label-caps">Suggested next moves · you decide, nothing is sent automatically</h2>
         ${mv.map((m, i) => moveCard(m, i, false)).join("")}`;
       bindMoves(el, mv);

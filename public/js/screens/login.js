@@ -101,6 +101,9 @@ export function render({ path }) {
     pet: false,
     mount(el) {
       const $ = (q) => el.querySelector(q);
+      // Start every sign-in from a clean page, so nothing from the previous account (profile, Snapshot answers,
+      // session) stays in memory. Without this, "Start the demo over" showed the old student's answers.
+      const enter = () => { location.replace("#/"); location.reload(); };
       bindLangPicker(el);
       const msg = (t, ok = false) => { $("#msg").textContent = t; $("#msg").classList.toggle("is-ok", ok); };
       $("#show")?.addEventListener("click", () => {
@@ -110,7 +113,7 @@ export function render({ path }) {
       if (db.isConfigured()) db.demoEnabled().then((on) => { if (on) $("#demo-box").hidden = false; });
       el.querySelectorAll("[data-demo]").forEach((b) => b.addEventListener("click", async () => {
         el.querySelectorAll("[data-demo]").forEach((x) => (x.disabled = true)); msg("");
-        try { await db.demoSignIn(b.dataset.demo); location.hash = "#/"; }
+        try { await db.demoSignIn(b.dataset.demo); enter(); }
         catch (err) { msg(err.message); el.querySelectorAll("[data-demo]").forEach((x) => (x.disabled = false)); }
       }));
       $("#restart")?.addEventListener("click", async () => {
@@ -136,7 +139,7 @@ export function render({ path }) {
         $("#go").disabled = true; msg("");
         try {
           if (mode === "forgot") { await db.resetPassword(email); msg("If that email has an account, a reset link is on its way.", true); }
-          else { mode === "signup" ? await db.signUp(email, pw) : await db.signIn(email, pw); location.hash = "#/"; }
+          else { mode === "signup" ? await db.signUp(email, pw) : await db.signIn(email, pw); enter(); }
         } catch (err) { msg(err.message); }
         $("#go").disabled = false;
       });

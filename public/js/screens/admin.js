@@ -58,7 +58,7 @@ export function dashboard() {
             <div><b>${s.answer_requests ? "100%" : "–"}</b><span>answer requests turned into questions</span></div>
           </div>
           <h2 class="label-caps">Sessions per course</h2>
-          <div class="boxed">${columns((s.by_course || []).map((c) => ({ label: c.course, short: c.course.split(" ")[0], value: c.sessions })), { caption: "Sessions per course", unit: "" })}</div>
+          <div class="boxed"><span class="clip" aria-hidden="true"></span>${columns((s.by_course || []).map((c) => ({ label: c.course, short: c.course.split(" ")[0], value: c.sessions })), { caption: "Sessions per course", unit: "" })}</div>
           <h2 class="label-caps">Character usage</h2>
           <div class="boxed">${donut([["socrates", "var(--viz-1)"], ["talmid", "var(--viz-2)"], ["rival", "var(--viz-3)"]].map(([k, col]) => ({ label: CH[k].name, value: s.by_char?.[k] || 0, color: col })), { caption: "Character usage" })}</div>
           <h2 class="label-caps">How hmm. adapts, campus-wide</h2>

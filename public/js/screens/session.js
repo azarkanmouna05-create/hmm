@@ -231,7 +231,8 @@ export function render({ path }) {
         $("#convo").textContent = t(brief ? "See full conversation" : "Show the worksheet only");
       };
       $("#end").onclick = () => {
-        const said = s.msgs.some((m) => m.role === "user" && !m.hidden);
+        // Reflect whenever the session actually started (the student replied, took a hint, or the character spoke).
+        const said = s.msgs.some((m) => (m.role === "user" && !m.hidden) || (m.role === "assistant" && m.content && !m.pending));
         if (!said) { store.clearSession(); location.hash = s.task.course ? "#/course/" + encodeURIComponent(s.task.course) : "#/"; return; }
         location.hash = "#/reflect/now";
       };
