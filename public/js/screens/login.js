@@ -7,6 +7,10 @@ import { engineBox } from "../ui/engine.js";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 export function render({ path }) {
+  // Presenter mode: open #/login?presenter once on your own phone (#/login?audience switches it off).
+  if (/[?&]presenter\b/.test(path)) db.setPresenter(true);
+  if (/[?&]audience\b/.test(path)) db.setPresenter(false);
+  const presenter = db.isPresenter();
   const mode = path.endsWith("/forgot") ? "forgot" : path.endsWith("/signup") ? "signup" : "signin";
   const title = { signin: "Oh hey, curious mind.", signup: "Make your account.", forgot: "Forgot it? Happens." }[mode];
   const button = { signin: "Log in", signup: "Create account", forgot: "Send reset link" }[mode];
@@ -85,14 +89,16 @@ export function render({ path }) {
     <hr class="rule">
     <p class="auth__fine">No role to pick: hmm. opens the student, professor or admin view based on your university account.</p>
     <div class="auth__demo" id="demo-box" hidden>
-      <p class="kicker" style="color:var(--muted)">Class demo · one tap, no password</p>
+      <p class="kicker" style="color:var(--muted)">${presenter ? "Class demo · presenter" : "Class demo · your own account, one tap"}</p>
       <div class="auth__demo-row">
-        <button class="btn btn--sm btn--ghost" data-demo="student"><span class="initial initial--sm initial--socrates" aria-hidden="true">M</span>New student</button>
-        <button class="btn btn--sm btn--ghost" data-demo="returning"><span class="initial initial--sm initial--socrates" aria-hidden="true">I</span>Returning student</button>
-        <button class="btn btn--sm btn--ghost" data-demo="professor"><span class="initial initial--sm initial--talmid" aria-hidden="true">S</span>Professor</button>
-        <button class="btn btn--sm btn--ghost" data-demo="admin"><span class="initial initial--sm initial--rival" aria-hidden="true">A</span>Admin</button>
+        <button class="btn btn--sm btn--ghost" data-demo="student"><span class="initial initial--sm initial--socrates" aria-hidden="true">${presenter ? "M" : "N"}</span>New student</button>
+        <button class="btn btn--sm btn--ghost" data-demo="returning"><span class="initial initial--sm initial--socrates" aria-hidden="true">${presenter ? "I" : "R"}</span>Returning student</button>
+        <button class="btn btn--sm btn--ghost" data-demo="professor"><span class="initial initial--sm initial--talmid" aria-hidden="true">${presenter ? "S" : "P"}</span>Professor</button>
+        ${presenter ? `<button class="btn btn--sm btn--ghost" data-demo="admin"><span class="initial initial--sm initial--rival" aria-hidden="true">A</span>Admin</button>` : ""}
       </div>
-      <button type="button" class="link-btn" id="restart">↺ Start the demo over (fresh student, default rules, new sample data)</button>
+      ${presenter ? `<button type="button" class="link-btn" id="restart">↺ Start the demo over (fresh student, default rules, new sample data)</button>`
+        : `<p class="auth__fine">Each demo button opens your own copy, only on this phone. Nothing you do changes anyone else’s.</p>
+           <button type="button" class="link-btn" id="fresh">↺ Start fresh on this phone</button>`}
     </div>
   </section>`;
 
@@ -113,9 +119,13 @@ export function render({ path }) {
       if (db.isConfigured()) db.demoEnabled().then((on) => { if (on) $("#demo-box").hidden = false; });
       el.querySelectorAll("[data-demo]").forEach((b) => b.addEventListener("click", async () => {
         el.querySelectorAll("[data-demo]").forEach((x) => (x.disabled = true)); msg("");
-        try { await db.demoSignIn(b.dataset.demo); enter(); }
+        try { await (presenter ? db.demoSignIn(b.dataset.demo) : db.demoCopySignIn(b.dataset.demo)); enter(); }
         catch (err) { msg(err.message); el.querySelectorAll("[data-demo]").forEach((x) => (x.disabled = false)); }
       }));
+      $("#fresh")?.addEventListener("click", async () => {
+        db.forgetDemoCopies(); await db.signOut();
+        msg("Done. Your next demo tap starts a brand-new account on this phone.", true);
+      });
       $("#restart")?.addEventListener("click", async () => {
         if (!ask("Start the demo over? The demo student starts fresh with the Learning Snapshot, rules go back to default, sample data is refreshed. Real students are not affected.")) return;
         $("#restart").disabled = true; msg("Restarting the demo…", true);

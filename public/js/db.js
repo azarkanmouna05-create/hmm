@@ -60,6 +60,31 @@ export async function demoSignIn(role) {
   const { error } = await client.auth.setSession({ access_token: d.access_token, refresh_token: d.refresh_token });
   if (error) throw friendly(error);
 }
+/* Class demo (supabase/007): on classmates' phones every demo button opens THIS phone's own fresh account
+   (demo.<role>.<random>@aui.ma, random password), created by the phone itself. It is remembered under
+   "hmmdemo." (not "hmm.") so signing out keeps it; "Start fresh on this phone" forgets it.
+   The presenter's phone (opened once with #/login?presenter) uses the shared demo accounts instead. */
+const COPY_KEY = (role) => "hmmdemo.copy." + role;
+export const isPresenter = () => { try { return localStorage.getItem("hmmdemo.presenter") === "1"; } catch { return false; } };
+export function setPresenter(on) { try { on ? localStorage.setItem("hmmdemo.presenter", "1") : localStorage.removeItem("hmmdemo.presenter"); } catch {} }
+export function forgetDemoCopies() { try { Object.keys(localStorage).filter((k) => k.startsWith("hmmdemo.copy.")).forEach((k) => localStorage.removeItem(k)); } catch {} }
+export async function demoCopySignIn(role) {
+  if (!client) throw new Error("The database isn’t connected yet.");
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(COPY_KEY(role)) || "null"); } catch {}
+  if (saved?.email) { const { error } = await client.auth.signInWithPassword(saved); if (!error) return; }
+  const rand = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
+  const acct = { email: `demo.${role}.${rand(12)}@aui.ma`, password: rand(24) };
+  const { data, error } = await client.auth.signUp(acct);
+  if (error) throw friendly(error);
+  if (!data?.session) {
+    const r = await client.auth.signInWithPassword(acct);
+    if (r.error) throw new Error("Couldn’t open your demo account. Try again in a moment.");
+  }
+  // Until migration 007 runs, a new copy is a plain student (no demo courses): fall back to the shared demo account.
+  const { data: acc } = await client.rpc("my_account");
+  if (!acc?.demo) { await client.auth.signOut(); return demoSignIn(role); }
+  try { localStorage.setItem(COPY_KEY(role), JSON.stringify(acct)); } catch {}
+}
 export async function signOut() { await client?.auth.signOut(); cache.clear(); }
 
 function friendly(e) {
