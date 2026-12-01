@@ -146,7 +146,7 @@ ADAPT TO THIS STUDENT (their learner profile; this is the point of hmm.):
 - When stuck they usually: ${stuckLine}.
 ${P.noticed?.confirmed ? "- hmm. noticed (student confirmed): " + P.noticed.text : ""}
 RULES: university policy says final answers are never revealed. Hints allowed: ${s.maxHints}. Hint requests arrive as [HINT k of N]: give a clearly bigger clue than the last one, still not the final answer.
-STYLE: 1 to 3 short sentences, under 60 words. Plain text, no markdown, no headings. Write maths plainly (x^2, sin x).
+STYLE: 1 to 3 short sentences, under 60 words. Plain text, no markdown, no headings. Write maths plainly (x^2, sin x, 2x · cos x). Never use $ signs, LaTeX or backslash commands like \\cdot or \\frac.
 After your reply, on a new line, output exactly: <<META {"answerRequest":false,"note":"","meter":0,"point":"","counter":"","step":""}>>
 - answerRequest: true if the student's latest message asked you for the answer or solution.
 - note: max 14 words, in English, telling the student WHY you replied this way (e.g. "Shrinking the step because you asked for the answer").
@@ -180,7 +180,7 @@ ${stepBlock}
 - ${RULES.stuck[P.snap?.stuck] || RULES.stuck.hint}
 ${P.noticed?.confirmed ? "- hmm. noticed (student confirmed): " + P.noticed.text : ""}
 RULES: university policy says final answers are never revealed. Never write the final result of the student's own problem in any form or language, not even "to check", and never complete their last step for them. Hints allowed: ${s.maxHints}. Hint requests arrive as [HINT k of N]: give a clearly bigger clue than the last one, still not the final answer.
-STYLE: 1 to 3 short sentences, under 60 words. Plain text, no markdown, no headings. Write maths plainly (x^2, sin x).
+STYLE: 1 to 3 short sentences, under 60 words. Plain text, no markdown, no headings. Write maths plainly (x^2, sin x, 2x · cos x). Never use $ signs, LaTeX or backslash commands like \\cdot or \\frac.
 After your reply, on a new line, output exactly: <<META {"answerRequest":false,"progress":"other","note":"","meter":0,"point":"","counter":"","step":""}>>
 - answerRequest: true if the student's latest message asked you for the answer or solution.
 - progress: your verdict on the student's latest message: "correct" (a correct step), "wrong", "stuck" (don't know / asks for the answer), or "other".
@@ -188,6 +188,22 @@ After your reply, on a new line, output exactly: <<META {"answerRequest":false,"
 - meter: 0-5. Socrates: progress toward solving. Talmid: how well you now understand. Rival: strength of the student's argument.
 - point / counter: Rival only, 2-5 word labels of the student's newest point and your counter; otherwise "".
 - step: 2-5 word label of where the student is.`;
+}
+
+/* Safety net: the app shows plain text, so LaTeX the model slips in ($x^2 \\sin x$) is turned into plain maths. */
+export function plainMaths(t = "") {
+  return String(t)
+    .replace(/\\[(\[]|\\[)\]]/g, "")
+    .replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, "($1)/($2)")
+    .replace(/\\sqrt\s*\{([^{}]*)\}/g, "√($1)")
+    .replace(/\\(cdot|times)\b\s*/g, "· ")
+    .replace(/\\(sin|cos|tan|ln|log|exp|lim)\b/g, "$1")
+    .replace(/\\left|\\right/g, "")
+    .replace(/\\[a-zA-Z]+\s*/g, "")
+    .replace(/\$\$?/g, "")
+    .replace(/\^\{([^{}]*)\}/g, "^$1")
+    .replace(/[{}]/g, "")
+    .replace(/[ \t]{2,}/g, " ");
 }
 
 /* The <<META {...}>> line protocol. */
@@ -205,7 +221,7 @@ export function parseReply(raw = "") {
     step: typeof meta.step === "string" ? meta.step.slice(0, 60) : "",
     progress: ["correct", "wrong", "stuck", "other"].includes(meta.progress) ? meta.progress : "",
   };
-  return { text: stripMeta(raw).trim(), meta: clean, found: !!m };
+  return { text: plainMaths(stripMeta(raw)).trim(), meta: clean, found: !!m };
 }
 
 /* When a model forgets the META line, the "why" must still be visible (it is the core of hmm.).
