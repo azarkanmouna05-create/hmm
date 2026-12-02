@@ -34,6 +34,7 @@ export function dashboard() {
   const html = `
   <header class="apphead"><span></span><h1 class="apphead__title">Campus dashboard</h1><button class="btn btn--sm btn--ghost apphead__end" id="export">Export</button></header>
   <section class="feed">
+    <div id="aistatus"></div>
     <div id="dash" class="cards"><p class="note__meta">Loading…</p></div>
     <p class="note__meta">Anonymized: no individual student data.</p>
     <details class="more"><summary>Demo tools</summary>
@@ -45,6 +46,12 @@ export function dashboard() {
     async mount(el) {
       const msg = (x, ok = true) => { const m = el.querySelector("#msg"); m.textContent = t(x); m.classList.toggle("is-ok", ok); };
       el.querySelector("#export").onclick = () => last ? exportCsv(last) : null;
+      // FR-16: AI switch state + today's AI replies (counts only)
+      const pol = store.policy, box = el.querySelector("#aistatus");
+      if (pol.hasAiSwitch) {
+        box.innerHTML = `<p class="privacy-banner"><b>${pol.aiEnabled === false ? t("AI is switched OFF for the whole campus.") : t("AI is on.")}</b> <span id="aiuse"></span> <a class="link-inline" href="#/rules">${t("AI access settings")}</a></p>`;
+        db.aiUsageToday().then((u) => { el.querySelector("#aiuse").textContent = `${u.calls} ${t("AI replies today from")} ${u.students} ${t("students")}.`; }).catch(() => {});
+      }
       try {
         const s = last = await db.campusStats();
         const lv = s.by_level || {};
@@ -91,6 +98,13 @@ export function rules() {
   const html = `
   <header class="apphead"><a class="icon-btn" href="#/" aria-label="Back">${icons.back}</a><h1 class="apphead__title">Rules & settings</h1><span></span></header>
   <section class="feed">
+    <h2 class="label-caps">AI access</h2>
+    ${p.hasAiSwitch ? `
+    <div class="setrow"><span>hmm.'s AI is on for the whole campus</span>${toggle('id="aion"', p.aiEnabled !== false, "AI on for the whole campus")}</div>
+    <div class="setrow"><span>AI replies per student per day</span><span class="num-wrap"><input id="dlim" type="number" min="0" max="2000" value="${p.dailyAiLimit}" class="num"> <span>(0 = no limit)</span></span></div>
+    ${engineBox("Switching the AI off takes effect at once, for every course. Students can still read their profile and reflections. Professors and admins are not limited.")}
+    <p class="auth__msg" id="msg0" role="status"></p>` : `<p class="note__meta">The AI switch and daily limit need the database step supabase/008_ai_switch_and_limits.sql.</p>`}
+
     <h2 class="label-caps">Characters per course</h2>
     <table class="rules-table"><thead><tr><th>Course</th>${Object.keys(CH).map((k) => `<th>${CH[k].name}</th>`).join("")}</tr></thead>
       <tbody>${courses.map((c) => `<tr><td><b data-no-i18n>${esc(c.code)}</b></td>${Object.keys(CH).map((k) =>
@@ -130,6 +144,15 @@ export function rules() {
         const tt = rows.filter((r) => r.course === c.code);
         el.querySelector(`[data-teachers="${c.code}"]`).textContent = tt.length ? tt.map((r) => r.email + (r.pending ? " (invited)" : "")).join(", ") : t("no professor yet");
       })).catch(() => {});
+      // FR-16 kill switch: applies immediately (no Save needed), after a confirmation.
+      const aion = el.querySelector("#aion");
+      if (aion) aion.onchange = async () => {
+        const on = aion.checked;
+        if (!ask(on ? "Switch hmm.'s AI back on for the whole campus?" : "Switch hmm.'s AI OFF for the whole campus? Every AI reply stops until you switch it back on.")) { aion.checked = !on; return; }
+        try { const next = { ...store.policy, aiEnabled: on }; await db.updatePolicy(next); store.policy = next; p.aiEnabled = on;
+          msg("#msg0", on ? "AI is on again." : "AI is switched off for the whole campus."); }
+        catch (e) { aion.checked = !on; msg("#msg0", e.message, false); }
+      };
       el.querySelectorAll("[data-l]").forEach((b) => b.onclick = () => { b.classList.toggle("is-on"); b.textContent = (b.classList.contains("is-on") ? "✓ " : "") + b.dataset.l; });
       el.querySelector("#save").onclick = async () => {
         const chars = {};
@@ -141,6 +164,7 @@ export function rules() {
         if (!ask("Save these rules? They apply to every course from the next reply.")) return;
         const next = { ...p, chars, maxHints: +el.querySelector("#maxh").value, minGroup: Math.max(3, +el.querySelector("#ming").value),
           retention: el.querySelector("#ret").value, challengeMin: cmin, challengeMax: cmax, langs,
+          ...(el.querySelector("#dlim") ? { aiEnabled: store.policy.aiEnabled, dailyAiLimit: Math.max(0, Math.min(2000, +el.querySelector("#dlim").value || 0)) } : {}),
           allowedDomains: el.querySelector("#doms").value.split(",").map((d) => d.trim().toLowerCase().replace(/^@/, "")).filter(Boolean) };
         try { await db.updatePolicy(next); store.policy = next; msg("#msg", "Saved. Every new reply follows these rules."); }
         catch (e) { msg("#msg", e.message, false); }

@@ -473,3 +473,8 @@ form.snap, #ins, #dash, #moves, .feed > form, .auth__form { display: flex; flex-
 .radio.is-on { box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600; }
 .radio.is-on i { border-color: var(--socrates); box-shadow: inset 0 0 0 4px var(--paper-raised); background: var(--socrates); }
 .agree { display: flex; flex-direction: column; gap: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+
+/* FR-17 · first-launch notice (ui/notice.js) */
+.notice .paper__body { display: flex; flex-direction: column; gap: 8px; }
+.notice__list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font: var(--t-small); font-size: 13px; line-height: 1.45; }
+.notice #notice-ok { align-self: flex-start; }

@@ -410,6 +410,23 @@ export const ROWS = [
   ["30 days", "30 jours", "30 يومًا", "30 youm"],
   ["1 semester", "1 semestre", "فصل دراسي واحد", "semestre wa7ed"],
   ["1 year", "1 an", "سنة واحدة", "3am wa7ed"],
+  // FR-16 / FR-17
+  ["Before you start: how hmm. works", "Avant de commencer : comment fonctionne hmm.", "قبل أن تبدأ: كيف يعمل hmm.", "9bel ma tbda: kifach khddam hmm."],
+  ["hmm. uses AI (Google Gemini) to ask you questions. It never gives you the final answer.", "hmm. utilise une IA (Google Gemini) pour te poser des questions. Elle ne te donne jamais la réponse finale.", "يستخدم hmm. الذكاء الاصطناعي (Google Gemini) ليطرح عليك أسئلة. لا يعطيك الجواب النهائي أبدًا.", "hmm. kaysta3mel l-IA (Google Gemini) bach ysowlek. 3emmro ma y3tik l-jawab l-akhir."],
+  ["Please don’t type personal information (ID numbers, health details, passwords) into a chat.", "Merci de ne pas écrire d’informations personnelles (numéros d’identité, santé, mots de passe) dans un chat.", "من فضلك لا تكتب معلومات شخصية (أرقام الهوية، الصحة، كلمات المرور) في المحادثة.", "3afak ma tktebch m3loumat chakhsiya (ra9m l-bita9a, s-se77a, mots de passe) f chat."],
+  ["Your university sets these rules. You can read them again any time in Profile → Privacy.", "Ton université fixe ces règles. Tu peux les relire à tout moment dans Profil → Confidentialité.", "جامعتك تضع هذه القواعد. يمكنك قراءتها مجددًا في أي وقت من الملف الشخصي ← الخصوصية.", "L-jami3a dyalek hiya li katdir had l-9awa3id. T9der t3awed t9rahom f Profil → Lkhoussousiya."],
+  ["Got it", "Compris", "فهمت", "Fhemt"],
+  ["AI access", "Accès à l’IA", "الوصول إلى الذكاء الاصطناعي", "L-wousoul l l-IA"],
+  ["hmm.'s AI is on for the whole campus", "L’IA de hmm. est active pour tout le campus", "ذكاء hmm. الاصطناعي مفعّل للحرم كله", "L-IA dyal hmm. khddama l l-campus kamel"],
+  ["AI replies per student per day", "Réponses IA par étudiant et par jour", "ردود الذكاء الاصطناعي لكل طالب يوميًا", "Ajwiba dyal l-IA l kol talib f nhar"],
+  ["(0 = no limit)", "(0 = sans limite)", "(0 = بلا حد)", "(0 = bla 7add)"],
+  ["AI is on.", "L’IA est active.", "الذكاء الاصطناعي مفعّل.", "L-IA khddama."],
+  ["AI is switched OFF for the whole campus.", "L’IA est DÉSACTIVÉE pour tout le campus.", "الذكاء الاصطناعي متوقف للحرم كله.", "L-IA m7bousa l l-campus kamel."],
+  ["AI access settings", "Réglages d’accès à l’IA", "إعدادات الوصول إلى الذكاء الاصطناعي", "Ta3dilat dyal l-IA"],
+  ["AI replies today from", "réponses IA aujourd’hui, de", "رد ذكاء اصطناعي اليوم من", "jawab dyal l-IA lyoum mn"],
+  ["AI is on again.", "L’IA est de nouveau active.", "عاد الذكاء الاصطناعي للعمل.", "L-IA rj3at khddama."],
+  ["AI is switched off for the whole campus.", "L’IA est désactivée pour tout le campus.", "تم إيقاف الذكاء الاصطناعي للحرم كله.", "L-IA t7bsat l l-campus kamel."],
+  ["hmm.'s AI is switched off by your university right now. Try again later.", "L’IA de hmm. est désactivée par ton université pour le moment. Réessaie plus tard.", "أوقفت جامعتك ذكاء hmm. الاصطناعي حاليًا. حاول لاحقًا.", "L-jami3a 7bsat l-IA dyal hmm. daba. 3awed men ba3d."],
 ];
 
 /* Sentences built from numbers and names. Each: [regex on the English text, {fr, ar, dar}] where values can use $1…$n.
@@ -480,4 +497,7 @@ export const PATTERNS = [
   [/^Max hints \(university max (\d+)\)$/, { fr: "Indices max (max université $1)", ar: "الحد الأقصى للتلميحات (حد الجامعة $1)", dar: "Ktar 3adad dyal l-icharat (l-7add dyal l-jami3a $1)" }],
   [/^Published to (.+)\. Students see it on their Home\.$/, { fr: "Publié dans $1. Les étudiants le voient sur leur accueil.", ar: "نُشر في $1. يراه الطلاب في صفحتهم الرئيسية.", dar: "Tnchar f $1. T-talaba kaychoufouh f l-bdya dyalhom." }],
   [/^(.+) · patterns at (\d+)\+ \((\d+) so far\)$/, { fr: "$1 · tendances à partir de $2 ($3 pour l’instant)", ar: "$1 · الأنماط من $2+ ($3 حتى الآن)", dar: "$1 · tendances mn $2+ ($3 7tta l-an)" }],
+  // FR-17
+  [/^Your chats and reflections are private to you\. Professors see class patterns only, for groups of (\d+) or more students, never your name or your chats\.$/, { fr: "Tes chats et réflexions sont privés. Les professeurs ne voient que des tendances de classe, pour des groupes de $1 étudiants ou plus, jamais ton nom ni tes chats.", ar: "محادثاتك وتأملاتك خاصة بك. يرى الأساتذة أنماط القسم فقط، لمجموعات من $1 طلاب أو أكثر، دون اسمك أو محادثاتك.", dar: "Les chats w t-ta2ammolat dyalek khassin bik. L-assatida kaychoufo ghir tendances dyal l-9ism, l-majmou3at dyal $1 wla ktar, 3emmrhom ma kaychoufo smitek wla chats dyalek." }],
+  [/^hmm\. keeps your Learning Snapshot, your profile and your sessions\. Detailed sessions are deleted after (.+)\.$/, { fr: "hmm. garde ton Learning Snapshot, ton profil et tes sessions. Les sessions détaillées sont supprimées après $1.", ar: "يحتفظ hmm. بلمحة التعلم وملفك وجلساتك. تُحذف الجلسات المفصلة بعد $1.", dar: "hmm. kaykhbbi Learning Snapshot, l-profil w s-sessions dyalek. S-sessions b t-tafasil kaytm7aw mn ba3d $1." }],
 ];

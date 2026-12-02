@@ -27,3 +27,8 @@ The same app serves both. Demo accounts are flagged in the database, and their d
 4. Optionally remove the demo accounts: Authentication → Users → delete the three demo emails.
 5. Consider a paid Gemini tier, or another provider, for capacity (free tier is shared and rate-limited).
 6. Long-term: replace email+password with the university's single sign-on (SSO).
+
+## AI switch and limits (migration 008)
+- Admin → Rules → **AI access**: switch the AI off for the whole campus at once (kill switch), and set AI replies per student per day (0 = no limit).
+- The server checks both before every AI reply; refusals are 403 (switched off) or 429 (daily limit), so the app does not retry them.
+- Reflections still save with rule-based labels while the AI is off.

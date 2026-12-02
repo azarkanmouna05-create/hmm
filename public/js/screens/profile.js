@@ -4,6 +4,7 @@
 import { LEVELS, PACES, TONES, clampLevel, langShort } from "../engine/engine.js";
 import { store } from "../store.js";
 import * as db from "../db.js";
+import { noticeItems } from "../ui/notice.js";
 import { setChameleonMood } from "../chameleon/chameleon.js";
 import { tabbar } from "./courses.js";
 import { icons } from "../ui/icons.js";
@@ -91,7 +92,8 @@ export function render() {
         };
       };
       el.querySelector("#ch-priv").onclick = () => openSheet(t("Privacy"), `<p class="dek">${t("Your chats and reflections are private to you.")}</p>
-        <p class="note__meta">Professors see class patterns only, for groups of ${pol.minGroup}+ students, never names or chat text. Data is kept for ${esc(pol.retention)}. This is a university rule, so it can’t be loosened here.</p>`);
+        <p class="note__meta">Professors see class patterns only, for groups of ${pol.minGroup}+ students, never names or chat text. Data is kept for ${esc(pol.retention)}. This is a university rule, so it can’t be loosened here.</p>
+        <ul class="notice__list">${noticeItems(pol).map((x) => `<li>${x}</li>`).join("")}</ul>`);
       el.querySelector("#ch-notif").onclick = async () => {
         if (!("Notification" in window)) return msg("Notifications aren’t supported in this browser.");
         if (notifOn()) { try { localStorage.setItem("hmm.notif", "off"); } catch {} return location.reload(); }

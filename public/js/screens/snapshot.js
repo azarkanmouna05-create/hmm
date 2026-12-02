@@ -5,6 +5,7 @@ import { store } from "../store.js";
 import { setChameleonMood } from "../chameleon/chameleon.js";
 import { icons } from "../ui/icons.js";
 import { engineBox } from "../ui/engine.js";
+import { noticeCard, markNoticeSeen } from "../ui/notice.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const STUCK = [
@@ -29,6 +30,7 @@ export function render({ path }) {
   const bodies = {
     1: `<h1 class="headline">Let hmm. get to know how you think.</h1>
         <p class="dek">Four quick questions so hmm. fits how you learn. You can change any answer later in your profile.</p>
+        ${noticeCard(pol)}
         <label class="field">What should hmm. call you?<input id="name" value="${esc(d.name)}" autocomplete="given-name"></label>
         <label class="field">Program and year<input id="program" value="${esc(d.program)}" placeholder="e.g. BAI · 3rd year"></label>`,
     2: `<h1 class="headline headline--sm">Let hmm. get to know how you think</h1>
@@ -66,6 +68,7 @@ export function render({ path }) {
   return {
     html,
     mount(el) {
+      if (step === 1) markNoticeSeen();   // FR-17: the notice was shown before any data is entered
       const save = () => {
         for (const k of ["name", "program", "hard"]) { const i = el.querySelector("#" + k); if (i) d[k] = i.value.trim(); }
       };

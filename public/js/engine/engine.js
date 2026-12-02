@@ -23,6 +23,7 @@ export const DEFAULT_POLICY = {
   maxHints: 4, minGroup: 5, retention: "1 semester",
   challengeMin: "Gentle", challengeMax: "Tough",
   langs: ["English", "Français", "Darija", "العربية"],
+  aiEnabled: true, dailyAiLimit: 150,   // FR-16 (migration 008)
 };
 export const PACES = ["Small steps", "Medium steps", "Big steps"];
 export const TONES = ["Encouraging", "Straight to the point", "Playful"];

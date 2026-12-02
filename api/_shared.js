@@ -29,8 +29,25 @@ export async function authAndPolicy(request) {
   const pr = await fetch(`${SB_URL}/rest/v1/policy?id=eq.1&select=*`, { headers: h, signal: AbortSignal.timeout(5000) }).catch(() => null);
   const row = pr?.ok ? (await pr.json())[0] : null;
   const policy = row ? { chars: row.chars, maxHints: row.max_hints, minGroup: row.min_group, retention: row.retention,
-    challengeMin: row.challenge_min, challengeMax: row.challenge_max, langs: row.langs } : DEFAULT_POLICY;
-  return { ok: true, policy };
+    challengeMin: row.challenge_min, challengeMax: row.challenge_max, langs: row.langs,
+    aiEnabled: row.ai_enabled !== false, dailyAiLimit: row.daily_ai_limit ?? 0 } : DEFAULT_POLICY;
+  return { ok: true, policy, headers: h };
+}
+
+/* FR-16 · Kill switch + per-student daily limit. Call before every AI reply.
+   Returns null when the call may go ahead, or a Response to send back instead.
+   403/429 on purpose: the app retries 5xx errors, but must not retry a rule.
+   Before migration 008 runs, the function is missing → treated as "AI on, no limit". */
+export async function aiGate(auth) {
+  if (auth.policy?.aiEnabled === false) return bad(403, "hmm.'s AI is switched off by your university right now. Try again later.");
+  if (!auth.headers) return null;                                     // local dev without Supabase
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/use_ai_call`, { method: "POST", headers: { ...auth.headers, "Content-Type": "application/json" },
+    body: "{}", signal: AbortSignal.timeout(5000) }).catch(() => null);
+  if (!r?.ok) return null;                                            // migration 008 not run yet, or a hiccup: don't block learning
+  const g = await r.json().catch(() => null);
+  if (g?.reason === "off") return bad(403, "hmm.'s AI is switched off by your university right now. Try again later.");
+  if (g?.reason === "limit") return bad(429, `You've reached today's limit of ${g.limit} AI replies set by your university. It resets tomorrow; your reflections and profile still work.`);
+  return null;
 }
 
 /* Returns { ok, text, model } or { ok:false, status, detail, tried }. */

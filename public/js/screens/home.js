@@ -8,6 +8,7 @@ import { CH, langShort } from "../engine/engine.js";
 import { tabbar, header } from "./courses.js";
 import { suggestFor, pickCharacter, freeStart } from "../ui/start.js";
 import { engineBox } from "../ui/engine.js";
+import { noticeCard, noticeSeen, markNoticeSeen } from "../ui/notice.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dueShort = (d) => { if (!d) return ""; const t = new Date(d + "T12:00"); return isNaN(t) ? d : t.toLocaleDateString(locale(), { weekday: "short" }); };
@@ -45,6 +46,7 @@ export function render() {
   ${header("you", `<h1 class="apphead__title hello"><span>Hi,</span> <span data-no-i18n>${esc(P.name || "there")}</span></h1>`)}
 
   <section class="feed">
+    ${noticeSeen() ? "" : noticeCard(store.policy, { dismissible: true })}
     ${hero}
 
     <h2 class="label-caps">Start a session</h2>
@@ -69,6 +71,8 @@ export function render() {
   return {
     html,
     mount(el) {
+      const ok = el.querySelector("#notice-ok");   // FR-17: shown once to students who joined before the notice existed
+      if (ok) ok.onclick = () => { markNoticeSeen(); el.querySelector("#notice").remove(); };
       el.querySelectorAll("[data-task]").forEach((b) => b.onclick = () => pickCharacter(store.tasks.find((t) => String(t.id) === b.dataset.task)));
       el.querySelectorAll("[data-free]").forEach((b) => b.onclick = () => freeStart(b.dataset.free));
       el.querySelectorAll("[data-noticed]").forEach((b) => b.onclick = async () => {

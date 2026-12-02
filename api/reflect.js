@@ -16,7 +16,8 @@ export async function POST(request) {
   const steps = Array.isArray(task.steps) ? task.steps.slice(0, 10).map((x) => clip(x, 60)) : [];
   const mis = Array.isArray(task.misconceptions) ? task.misconceptions.slice(0, 10).map((x) => clip(x, 60)) : [];
   const fallback = { stuckStep: steps[0] || clip(step, 40) || "", misconception: "", noticed: "", fallback: true };
-  if (!aiConfigured()) return Response.json(fallback);
+  // AI switched off by the admin (FR-16): the reflection still saves with rule-based labels.
+  if (!aiConfigured() || auth.policy?.aiEnabled === false) return Response.json(fallback);
 
   const lines = (Array.isArray(transcript) ? transcript : []).slice(-30)
     .map((m) => (m.role === "assistant" ? CH[char].name : "Student") + ": " + clip(m.content, 400)).join("\n").slice(-6000);

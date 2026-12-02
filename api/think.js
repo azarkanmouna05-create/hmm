@@ -6,7 +6,7 @@
      Swap provider by changing AI_BASE_URL / AI_MODEL / AI_API_KEY in Vercel; no code change. */
 import { CH, PACES, TONES, ENGINE_TONES, LEVELS, allowedChars, clampLevel, buildPrompt, buildPromptV1, parseReply, fallbackMeta, stepPlan, stepUsed, answerRequests, judgeProgress, dropEcho } from "../public/js/engine/engine.js";
 
-import { authAndPolicy, chat, bad, aiConfigured } from "./_shared.js";
+import { authAndPolicy, aiGate, chat, bad, aiConfigured } from "./_shared.js";
 
 const MAX_TURNS = 40, MAX_CHARS = 2000;
 const pick = (v, list, dflt) => (list.includes(v) ? v : dflt);
@@ -20,6 +20,8 @@ export async function POST(request) {
   try { body = await request.json(); } catch { return bad(400, "Bad JSON"); }
   const auth = await authAndPolicy(request);
   if (!auth.ok) return bad(401, "Please sign in again.");
+  const stop = await aiGate(auth);   // FR-16: kill switch + daily limit
+  if (stop) return stop;
   // Optional, for scripts/adaptation-test.js: a fixed temperature (0–1) and the exact prompt used. The app sends neither.
   const t = Number(body?.temperature);
   const out = await think(body, auth.policy, { temperature: Number.isFinite(t) ? Math.min(1, Math.max(0, t)) : undefined, debug: body?.debug === true });

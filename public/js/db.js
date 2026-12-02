@@ -91,7 +91,9 @@ export async function getPolicy() {
   const { data } = await client.from("policy").select("*").eq("id", 1).maybeSingle();
   if (!data) return cache.get("policy", DEFAULT_POLICY);
   const p = { chars: data.chars, maxHints: data.max_hints, minGroup: data.min_group, retention: data.retention,
-    challengeMin: data.challenge_min, challengeMax: data.challenge_max, langs: data.langs };
+    challengeMin: data.challenge_min, challengeMax: data.challenge_max, langs: data.langs,
+    // FR-16: undefined until migration 008 runs → AI on, limit shown as the default
+    aiEnabled: data.ai_enabled !== false, dailyAiLimit: data.daily_ai_limit ?? DEFAULT_POLICY.dailyAiLimit, hasAiSwitch: "ai_enabled" in data };
   cache.set("policy", p);
   return p;
 }
@@ -181,10 +183,12 @@ export const createCourse = (code, name) => rpc("create_course", { p_code: code,
 export const courseTeachers = () => rpc("course_teachers");
 export const resetDemo = () => rpc("reset_demo");
 export const applyRetention = () => rpc("apply_retention");
+export const aiUsageToday = () => rpc("ai_usage_today");   // FR-16 (migration 008)
 export async function updatePolicy(p) {
   const row = { chars: p.chars, max_hints: p.maxHints, min_group: p.minGroup, retention: p.retention,
     challenge_min: p.challengeMin, challenge_max: p.challengeMax, langs: p.langs, updated_at: new Date().toISOString() };
   if (p.allowedDomains) row.allowed_domains = p.allowedDomains;
+  if (p.hasAiSwitch) { row.ai_enabled = p.aiEnabled !== false; row.daily_ai_limit = Math.max(0, Math.min(2000, +p.dailyAiLimit || 0)); }
   const { error } = await client.from("policy").update(row).eq("id", 1);
   if (error) throw new Error(error.message);
   cache.set("policy", p);
