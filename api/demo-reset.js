@@ -3,8 +3,8 @@
    Real students' data is never touched. Off when DEMO_LOGINS=off. */
 const SB_URL = process.env.SUPABASE_URL || "";
 const SB_KEY = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || "";
-const PW = process.env.DEMO_PASSWORD || "";   // no default: without DEMO_PASSWORD in Vercel, the demo is off
-const OFF = process.env.DEMO_LOGINS === "off" || !PW;
+const PW = process.env.DEMO_PASSWORD || "hmm-demo-2026";
+const OFF = process.env.DEMO_LOGINS === "off";
 
 export async function POST() {
   if (OFF || !SB_URL || !SB_KEY) return Response.json({ error: "Demo is turned off." }, { status: 404 });
