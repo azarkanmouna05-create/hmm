@@ -19,7 +19,7 @@ select pg_temp.act('22222222-2222-2222-2222-222222222222');
 select public.class_insights('MATH 1101');
 select public.my_account();
 reset role;
-\echo '== a REAL professor (admin sees all) — real rows only (expect 4: s1–s4; the demo student's row is now sample)'
+\echo '== a REAL professor (admin sees all) — real rows only (expect 4: s1–s4; the demo student row is now sample)'
 insert into public.role_assignments(email,role) values ('real.prof@aui.ma','professor');
 insert into auth.users(id,email) values ('55555555-5555-5555-5555-555555555555','real.prof@aui.ma');
 set role authenticated;
