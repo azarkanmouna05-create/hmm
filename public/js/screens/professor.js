@@ -28,7 +28,7 @@ const head = (title, back = "") => `<header class="apphead">${back ? `<a class="
 /* Teaching moves (ported from the prototype), each with one action. */
 export function moves(course, a) {
   const out = [];
-  const top = a.stuck?.[0], total = (a.stuck || []).reduce((x, y) => x + y.n, 0) || a.sessions || 1;
+  const top = a.stuck?.[0], total = a.students || 1; // share of the class (distinct students), not of the visible groups
   if (top) out.push({ t: `Re-teach “${top.label}” with a worked example`, w: `About ${Math.round(100 * top.n / total)}% of the class got stuck here`, act: "plan", course });
   const m = a.misconceptions?.[0];
   if (m) out.push({ t: `Assign a Talmid follow-up on “${m.label}”`, w: "Explaining it back fixes the most common mix-up", act: "task", course, kind: "concept", topic: `Explain: ${m.label}`,
@@ -130,7 +130,7 @@ export function insights({ path }) {
         };
         return;
       }
-      const total = (a.stuck || []).reduce((x, y) => x + y.n, 0) || 1;
+      const total = a.students || 1; // share of the class; groups under the privacy floor are not shown (009)
       const steps = (task?.steps?.length ? task.steps.map((s) => ({ label: s, n: (a.stuck.find((x) => x.label === s) || { n: 0 }).n })) : a.stuck.slice(0, 4))
         .map((s, i) => ({ label: s.label, short: `Step ${i + 1}`, value: Math.round(100 * s.n / total) }));
       const mv = moves(code, a);
