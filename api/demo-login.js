@@ -1,11 +1,11 @@
 /* POST /api/demo-login {role} — one-tap demo sign-in for the class presentation.
-   Demo accounts use a fixed, publicly known password (Mouna's choice: "it's just a demo"). Anyone who reads
-   this repo could sign in to the three demo accounts; they hold sample data only. Set DEMO_PASSWORD in Vercel
-   to override it, or DEMO_LOGINS=off to turn the buttons off. The first tap creates the account. */
+   The demo password lives ONLY in Vercel (DEMO_PASSWORD), never in the code; without it the demo is off.
+   Demo accounts see sample data only and cannot give anyone a real role (migration 010).
+   DEMO_LOGINS=off turns the buttons off. The first tap creates the account. */
 const SB_URL = process.env.SUPABASE_URL || "";
 const SB_KEY = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || "";
-const PW = process.env.DEMO_PASSWORD || "hmm-demo-2026";
-const OFF = process.env.DEMO_LOGINS === "off";
+const PW = process.env.DEMO_PASSWORD || "";   // no default: without DEMO_PASSWORD in Vercel, the demo is off
+const OFF = process.env.DEMO_LOGINS === "off" || !PW;
 const ACCOUNTS = { student: "mouna@aui.ma", returning: "ines.demo@aui.ma", professor: "dr.salma.prof@aui.ma", admin: "it.admin@aui.ma" };
 
 export async function GET() {

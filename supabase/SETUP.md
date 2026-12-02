@@ -23,6 +23,6 @@ Never put the **secret / service_role** key anywhere in this project. The app do
 
 ## Later database steps
 
-Run each file once in Supabase → **SQL Editor** (paste the whole file → Run), in order: `002_real_use.sql`, `003_courses.sql`, `004_staff_and_sample.sql`, `005_demo_story.sql`, `006_dashboard_data.sql`, `008_ai_switch_and_limits.sql`. All are safe to run twice.
+Run each file once in Supabase → **SQL Editor** (paste the whole file → Run), in order: `002_real_use.sql`, `003_courses.sql`, `004_staff_and_sample.sql`, `005_demo_story.sql`, `006_dashboard_data.sql`, `008_ai_switch_and_limits.sql`, `009_breakdown_floor.sql`, `010_demo_cannot_grant_roles.sql`. All are safe to run twice. (There is no 007.)
 
 **008 · AI switch and daily limit (FR-16).** Adds the admin's campus-wide AI on/off switch and a daily limit of AI replies per student (default 150; professors and admins are not limited). Until it runs, the app works as before: AI on, no limit, and Rules shows a note asking for this step.

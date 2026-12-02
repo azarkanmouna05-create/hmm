@@ -37,14 +37,18 @@ export async function authAndPolicy(request) {
 /* FR-16 · Kill switch + per-student daily limit. Call before every AI reply.
    Returns null when the call may go ahead, or a Response to send back instead.
    403/429 on purpose: the app retries 5xx errors, but must not retry a rule.
-   Before migration 008 runs, the function is missing → treated as "AI on, no limit". */
+   Before migration 008 runs, the function is missing (404) → treated as "AI on, no limit".
+   Any other failure FAILS CLOSED: no reply goes out uncounted. (If Supabase is down, sign-in fails first anyway.) */
 export async function aiGate(auth) {
   if (auth.policy?.aiEnabled === false) return bad(403, "hmm.'s AI is switched off by your university right now. Try again later.");
   if (!auth.headers) return null;                                     // local dev without Supabase
   const r = await fetch(`${SB_URL}/rest/v1/rpc/use_ai_call`, { method: "POST", headers: { ...auth.headers, "Content-Type": "application/json" },
     body: "{}", signal: AbortSignal.timeout(5000) }).catch(() => null);
-  if (!r?.ok) return null;                                            // migration 008 not run yet, or a hiccup: don't block learning
+  if (r?.status === 404) return null;                                 // migration 008 not run yet: AI on, no limit (SETUP.md)
+  // Any other failure: refuse rather than give an uncounted reply. 503 on purpose, so the app waits and retries once.
+  if (!r?.ok) return bad(503, "hmm. can't check today's AI allowance right now. Try again in a moment.");
   const g = await r.json().catch(() => null);
+  if (!g) return bad(503, "hmm. can't check today's AI allowance right now. Try again in a moment.");
   if (g?.reason === "off") return bad(403, "hmm.'s AI is switched off by your university right now. Try again later.");
   if (g?.reason === "limit") return bad(429, `You've reached today's limit of ${g.limit} AI replies set by your university. It resets tomorrow; your reflections and profile still work.`);
   return null;
